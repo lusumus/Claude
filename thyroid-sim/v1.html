@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thyroid hormone loop</title>
+<meta name="claude:search" content="An interactive time-stepped simulation of the thyroid hormone feedback loop: hypothalamus, pituitary, thyroid, plasma and tissue clearance drawn as coloured compartments with flowing arrows. Values use real units (TSH in mU/L, free T4 in pmol/L, total T4 in nmol/L, secretion in µg/day). Sliders change thyroid capacity and hypothalamic drive while live strip charts trace TRH, TSH and free T4 over days. A physiology teaching model of the HPT axis.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a clear lab teaching model, calm and exact
+   IDEA a physiology control-loop diagram from a teaching lab, made live
+   PICTURE the loop itself: coloured compartments, flows whose width tracks rate, dashed feedback; beside it strip charts
+   COLOUR white or night ground; one hue per compartment (indigo, teal, thyroid red, plasma amber, tissue brown), orange-red for inhibition
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT laptop: diagram left, charts right, controls above; phone: title, diagram, charts, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--ink:light-dark(#14161c,#e9ebf0);--mut:light-dark(#5b6170,#a2a8b6);--line:light-dark(#dfe2e8,#2a2f3a);--panel:light-dark(#f5f6f9,#171b24);
+--hy:light-dark(#4338ca,#9599f7);--pi:light-dark(#0b7c7d,#3fc9c6);--th:light-dark(#b3133f,#ff6f8e);--pl:light-dark(#a86f00,#f0b429);--ti:light-dark(#7a5230,#d6a77d);--fb:light-dark(#d9480f,#ff8a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:12px}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-bottom:1px solid var(--line)}
+.lede{color:var(--mut);margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pi);outline-offset:2px}
+#play{min-width:96px;background:var(--pi);color:#fff;border-color:transparent;font-weight:700}
+.clock{font:700 20px "Red Hat Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab{font-size:13px;color:var(--mut)}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#chartbox{height:440px}
+svg text{font-family:"Red Hat Text",sans-serif}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 32px}
+.knob label{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.knob output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.knob p{font-size:14px;color:var(--mut);margin-top:4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--th);margin:0}
+#drive{accent-color:var(--hy)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+code{font-size:14px;overflow-wrap:anywhere}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.eq{background:var(--panel);border-radius:10px;padding:14px 16px;font:14px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+@media(max-width:900px){.main,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}#chartbox{height:400px}}
+@media(prefers-reduced-motion:reduce){.dot{display:none}}
+</style></head><body>
+<header class="band top"><div class="wrap">
+<h1>Thyroid hormone loop</h1>
+<p class="lede">Increment 1: the TRH → TSH → T4 feedback loop, in real units. Arrow width tracks each flow; dashed lines are negative feedback.</p>
+<div class="bar">
+<button id="play" type="button">Pause</button>
+<div class="seg" id="speeds" role="group" aria-label="Simulation speed"></div>
+<button id="reset" type="button">Reset</button>
+<span class="clock" id="clock">Day 0, 00:00</span>
+</div></div></header>
+
+<main class="band"><div class="wrap main">
+<div class="fig" id="diabox"><svg id="dia" role="img" aria-label="Diagram of the thyroid feedback loop"></svg></div>
+<div>
+<div class="bar" style="margin:0 0 8px"><span class="lab">Chart window</span><div class="seg" id="wins" role="group" aria-label="Chart window"></div></div>
+<div class="fig" id="chartbox"><svg id="chart" role="img" aria-label="Strip charts of TRH, TSH and free T4 over time"></svg></div>
+</div>
+</div></main>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Change the loop</h2>
+<div class="knobs">
+<div class="knob"><label for="cap">Thyroid capacity <output id="capv">100%</output></label>
+<input id="cap" type="range" min="0" max="200" step="5" value="100">
+<p>Maximum T4 the gland can make for a given TSH. Lower it to mimic losing thyroid tissue: watch TSH rise first, then free T4 fall only once compensation runs out.</p></div>
+<div class="knob"><label for="drive">Hypothalamic TRH drive <output id="drivev">100%</output></label>
+<input id="drive" type="range" min="0" max="300" step="5" value="100">
+<p>Input to the hypothalamus from the rest of the brain (cold, stress, illness). The loop absorbs most of a change: free T4 barely moves.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+<div>
+<h2>Now versus typical</h2>
+<div class="scroll"><table>
+<thead><tr><th>Quantity</th><th style="text-align:right">Now</th><th style="text-align:right">Typical adult</th><th>Unit</th></tr></thead>
+<tbody id="rt"></tbody></table></div>
+<p class="lab" style="margin-top:8px">Reference ranges vary by laboratory and assay; these are common adult values.</p>
+</div>
+<div>
+<h2>How the model works</h2>
+<div class="eq">FT4p  ← FT4 with a 6 h lag        (pituitary sensing)
+TRH   = drive × √(16 / FT4p)
+dTSH/dt = Smax·TRH / (1 + (FT4p/11)⁸) − kTSH·TSH
+T4 out  = Gmax·capacity · TSH / (TSH + 2.5)
+dPool/dt = T4 out − kT4·Pool
+TT4 = Pool / 12 L ;  FT4 = TT4 × 0.016%</div>
+<p class="lab" style="margin-top:8px">Smax and Gmax are solved so the resting state is TSH 1.5 mU/L, free T4 16 pmol/L and total T4 100 nmol/L.</p>
+</div>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap cols">
+<div>
+<h2>Numbers and where they come from</h2>
+<div class="scroll"><table>
+<thead><tr><th>Parameter</th><th style="text-align:right">Value</th><th>Basis</th></tr></thead>
+<tbody>
+<tr><td>TSH half-life</td><td class="n">55 min</td><td>Literature, about 50 to 60 min</td></tr>
+<tr><td>T4 plasma half-life</td><td class="n">6.7 days</td><td>Literature, about 6 to 7 days</td></tr>
+<tr><td>T4 distribution volume</td><td class="n">12 L</td><td>Literature, about 10 to 12 L; gives a pool near 930 µg</td></tr>
+<tr><td>T4 secretion at rest</td><td class="n">≈96 µg/day</td><td>Follows from pool and half-life; literature about 80 to 100 µg/day</td></tr>
+<tr><td>Free fraction of T4</td><td class="n">0.016%</td><td>Ratio of typical free to total T4 (often quoted as about 0.02%)</td></tr>
+<tr><td>Binding split</td><td class="n">70 / 15 / 15%</td><td>TBG / transthyretin / albumin, literature approximations</td></tr>
+<tr><td>Pituitary sensing lag</td><td class="n">6 h</td><td>Model simplification of local T4→T3 (D2) and nuclear action</td></tr>
+<tr><td>TSH feedback steepness</td><td class="n">n = 8, K = 11 pmol/L</td><td>Calibrated: halving FT4 raises TSH about 25-fold (steep, near log-linear)</td></tr>
+<tr><td>Thyroid half-saturation</td><td class="n">2.5 mU/L</td><td>Calibrated: gland at about 40% of its maximum at rest</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h2>Sources and limits</h2>
+<ul>
+<li>Structure loosely follows the SPINA-Thyr model: Dietrich JW et al., “Calculated parameters of thyroid homeostasis”, Frontiers in Endocrinology, 2016.</li>
+<li>Half-lives, volumes, production and binding: standard endocrinology texts such as Williams Textbook of Endocrinology, thyroid chapter.</li>
+<li>Portal TRH cannot be measured in people, so it is shown as a percentage of baseline.</li>
+<li>Not yet modelled: T3 and deiodinases, changing binding proteins, iodine, the TSH day-night rhythm, slow growth of the gland. These are the next increments.</li>
+<li>For learning only, not for clinical decisions.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+const VD=12,MW=0.777,TSH0=1.5,FT40=16,TT40=100,POOL0=TT40*VD*MW,FF=FT40/(TT40*1000);
+const kT4=Math.LN2/6.7,kTSH=Math.LN2/(55/1440),KT=2.5,N=8,K4=11,TAUP=0.25;
+const SMAX=kTSH*TSH0*(1+(FT40/K4)**N),GMAX=kT4*POOL0*(TSH0+KT)/TSH0,G0=kT4*POOL0;
+const SPEEDS=[["1 min/s",1/1440],["10 min/s",10/1440],["1 h/s",1/24],["6 h/s",.25],["1 day/s",1],["1 wk/s",7]];
+const WINS=[["2 days",2],["14 days",14],["60 days",60]];
+const st={speed:1,win:14,run:true};
+let S,hist;
+const reset=()=>{S={t:0,pool:POOL0,tsh:TSH0,fp:FT40,cap:1,drive:1,ft4:FT40,trh:1,g:G0,clr:G0};hist=[];for(let t=-60;t<=0;t+=.05)hist.push({t,trh:1,tsh:TSH0,ft4:FT40});document.getElementById('cap').value=100;document.getElementById('drive').value=100;};
+const step=dt=>{
+  S.ft4=S.pool/VD/MW*1000*FF;
+  S.fp+=(S.ft4-S.fp)*(1-Math.exp(-dt/TAUP));
+  S.trh=S.drive*Math.sqrt(FT40/Math.max(S.fp,.05));
+  const sec=SMAX*S.trh/(1+(S.fp/K4)**N),ss=sec/kTSH;
+  S.tsh=ss+(S.tsh-ss)*Math.exp(-kTSH*dt);
+  S.g=GMAX*S.cap*S.tsh/(S.tsh+KT);S.clr=kT4*S.pool;
+  S.pool=Math.max(0,S.pool+(S.g-S.clr)*dt);S.t+=dt;
+  S.ft4=S.pool/VD/MW*1000*FF;
+};
+const f=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tshF=v=>v<.1?f(v,3):v<10?f(v,2):f(v,1);
+
+/* segmented controls */
+const seg=(id,list,key)=>{const el=document.getElementById(id);el.innerHTML=list.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===st[key]}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.v;for(const x of el.children)x.setAttribute('aria-pressed',x===b);drawChart();});};
+seg('speeds',SPEEDS,'speed');seg('wins',WINS,'win');
+
+/* diagram */
+const dia=document.getElementById('dia'),diabox=document.getElementById('diabox');
+const LAY={
+ wide:{w:660,h:440,box:{hy:[20,16,200,96],pi:[20,172,200,96],th:[20,328,200,96],ti:[320,16,320,96],pl:[320,172,320,252]},
+  flow:{trh:['M120 112 V170',128,146],tsh:['M120 268 V326',128,302],sec:['M220 376 H318',236,366],clr:['M480 172 V114',488,146]},
+  fb:{pi:'M320 228 H224',hy:'M320 200 H272 V64 H224'},fbl:[287,132,-90]},
+ tall:{w:360,h:860,box:{hy:[16,10,268,96],pi:[16,156,268,96],th:[16,302,268,96],pl:[16,448,268,240],ti:[16,738,268,96]},
+  flow:{trh:['M150 106 V154',158,136],tsh:['M150 252 V300',158,282],sec:['M150 398 V446',158,428],clr:['M150 688 V736',158,718]},
+  fb:{hy:'M284 516 H334 V58 H288',pi:'M284 540 H312 V204 H288'},fbl:[348,300,-90]}};
+const NAMES={hy:'Hypothalamus',pi:'Anterior pituitary',th:'Thyroid',pl:'Plasma T4',ti:'Peripheral tissues'};
+const FLAB={trh:'TRH',tsh:'TSH',sec:'T4',clr:'cleared'};
+const FCOL={trh:'hy',tsh:'pi',sec:'th',clr:'pl'};
+let lay,dots={},paths={},T={};
+const buildDia=()=>{
+  const W=diabox.clientWidth;const L=W<560?LAY.tall:LAY.wide;
+  diabox.style.height=Math.round(W*L.h/L.w)+'px';
+  if(L===lay)return;lay=L;
+  dia.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+  <marker id="tb" viewBox="0 0 4 16" refX="2" refY="8" markerWidth="4" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><rect width="4" height="16" fill="var(--fb)"/></marker></defs>`;
+  for(const[k,[x,y,w,bh]]of Object.entries(L.box)){
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="14" fill="color-mix(in srgb,var(--${k}) 11%,var(--bg))" stroke="var(--${k})" stroke-width="2"/>
+    <text x="${x+14}" y="${y+26}" font-size="15" font-weight="700" fill="var(--${k})">${NAMES[k]}</text>`;
+    if(k!=='pl')h+=`<text id="v_${k}" x="${x+14}" y="${y+58}" font-size="24" font-weight="700" fill="var(--ink)"></text><text id="s_${k}" x="${x+14}" y="${y+82}" font-size="13" fill="var(--mut)"></text>`;
+    else{const bw=w-28;h+=`<text id="v_pl" x="${x+14}" y="${y+56}" font-size="22" font-weight="700" fill="var(--ink)"></text>
+      <g transform="translate(${x+14},${y+70})"><rect width="${bw*.7}" height="24" fill="var(--pl)" opacity=".85"/><rect x="${bw*.7}" width="${bw*.15}" height="24" fill="var(--pl)" opacity=".55"/><rect x="${bw*.85}" width="${bw*.15}" height="24" fill="var(--pl)" opacity=".32"/>
+      <text x="8" y="17" font-size="13" font-weight="700" fill="#fff">TBG 70%</text><text x="${bw*.7+5}" y="17" font-size="13" fill="var(--ink)">TTR</text><text x="${bw*.85+5}" y="17" font-size="13" fill="var(--ink)">Alb</text></g>
+      <text x="${x+14}" y="${y+114}" font-size="13" fill="var(--mut)">Bound to carrier proteins: 99.98%</text>
+      <line x1="${x+14}" x2="${x+w-14}" y1="${y+132}" y2="${y+132}" stroke="var(--line)"/>
+      <text x="${x+14}" y="${y+158}" font-size="15" font-weight="700" fill="var(--fb)">Free T4</text>
+      <text id="v_fr" x="${x+14}" y="${y+192}" font-size="28" font-weight="700" fill="var(--ink)"></text>
+      <text x="${x+14}" y="${y+218}" font-size="13" fill="var(--mut)">0.016% unbound: what cells sense</text>`;}
+  }
+  for(const[k,[d,lx,ly]]of Object.entries(L.flow)){
+    h+=`<path id="p_${k}" d="${d}" fill="none" stroke="var(--${FCOL[k]})" stroke-width="4" marker-end="url(#ah)"/>
+    <text x="${lx}" y="${ly}" font-size="13" font-weight="700" fill="var(--${FCOL[k]})" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${FLAB[k]}</text>`;
+    for(let i=0;i<3;i++)h+=`<circle class="dot" id="d_${k}${i}" r="3.5" fill="var(--bg)" stroke="var(--${FCOL[k]})" stroke-width="2"/>`;
+  }
+  for(const[k,d]of Object.entries(L.fb))h+=`<path id="f_${k}" d="${d}" fill="none" stroke="var(--fb)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#tb)"/>`;
+  const[fx,fy,fr]=L.fbl;h+=`<text x="${fx}" y="${fy}" font-size="13" font-weight="700" fill="var(--fb)" text-anchor="middle" transform="rotate(${fr} ${fx} ${fy})" paint-order="stroke" stroke="var(--bg)" stroke-width="4">free T4 inhibits</text>`;
+  dia.innerHTML=h;
+  for(const k in L.flow){paths[k]=document.getElementById('p_'+k);paths[k].len=paths[k].getTotalLength();dots[k]=dots[k]||{ph:0};}
+  for(const id of['v_hy','s_hy','v_pi','s_pi','v_th','s_th','v_ti','s_ti','v_pl','v_fr','f_pi','f_hy'])T[id]=document.getElementById(id);
+};
+const setT=(id,s)=>{if(T[id]&&T[id].textContent!==s)T[id].textContent=s;};
+const rel={trh:()=>S.trh,tsh:()=>S.tsh/TSH0,sec:()=>S.g/G0,clr:()=>S.clr/G0};
+const updDia=rdt=>{
+  setT('v_hy',f(S.trh*100,0)+'%');setT('s_hy','TRH output vs baseline');
+  setT('v_pi',tshF(S.tsh)+' mU/L');setT('s_pi','TSH · senses FT4 '+f(S.fp,1)+' pmol/L');
+  setT('v_th',f(S.g,1)+' µg/day');setT('s_th','T4 secreted · capacity '+f(S.cap*100,0)+'%');
+  setT('v_ti',f(S.clr,1)+' µg/day');setT('s_ti','T4 cleared · half-life 6.7 days');
+  setT('v_pl','Total '+f(S.pool/VD/MW,0)+' nmol/L');setT('v_fr',f(S.ft4,1)+' pmol/L');
+  const inh=Math.min(1,(S.fp/K4)**N/((S.fp/K4)**N+1));
+  for(const k of['f_pi','f_hy'])if(T[k])T[k].setAttribute('opacity',(.25+.75*inh).toFixed(2));
+  for(const k in paths){const r=Math.max(0,rel[k]()),p=paths[k];p.setAttribute('stroke-width',Math.min(16,Math.max(1.2,4*Math.sqrt(r))).toFixed(1));
+    const d=dots[k];d.ph=(d.ph+rdt*.35*Math.min(r,6))%1;
+    for(let i=0;i<3;i++){const c=document.getElementById(`d_${k}${i}`);if(!c)continue;const pt=p.getPointAtLength(((d.ph+i/3)%1)*p.len);c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));c.setAttribute('opacity',r<.02?0:1);}}
+};
+
+/* chart */
+const ch=document.getElementById('chart'),chbox=document.getElementById('chartbox');
+const STRIPS=[
+ {k:'trh',name:'TRH, % of baseline',col:'hy',lo:0,hi:3,log:false,ref:null,fmt:v=>f(v*100,0)+'%',ticks:[0,1,2,3],tf:v=>v*100+'%'},
+ {k:'tsh',name:'TSH, mU/L (log scale)',col:'pi',lo:.01,hi:100,log:true,ref:[.4,4],fmt:tshF,ticks:[.01,.1,1,10,100],tf:v=>String(v)},
+ {k:'ft4',name:'Free T4, pmol/L',col:'fb',lo:0,hi:40,log:false,ref:[10,22],fmt:v=>f(v,1),ticks:[0,10,20,30,40],tf:String}];
+const drawChart=()=>{
+  const W=chbox.clientWidth,H=chbox.clientHeight;if(!W)return;
+  const ml=W<520?40:48,mr=W<520?58:70,mt=6,mb=26,gap=26,sh=(H-mt-mb-gap*2)/3,t1=S.t,t0=t1-st.win;
+  const X=t=>ml+(t-t0)/st.win*(W-ml-mr);
+  const vis=hist.filter(p=>p.t>=t0-.05);const stride=Math.max(1,Math.floor(vis.length/(W-ml-mr)));
+  let h='';
+  STRIPS.forEach((s,i)=>{
+    const y0=mt+i*(sh+gap),Y=v=>{let a=s.log?(Math.log10(Math.max(v,s.lo))-Math.log10(s.lo))/(Math.log10(s.hi)-Math.log10(s.lo)):(v-s.lo)/(s.hi-s.lo);a=Math.min(1.02,Math.max(-.02,a));return y0+sh-a*sh;};
+    h+=`<rect x="${ml}" y="${y0}" width="${W-ml-mr}" height="${sh}" fill="var(--panel)"/>`;
+    if(s.ref)h+=`<rect x="${ml}" y="${Y(s.ref[1])}" width="${W-ml-mr}" height="${Y(s.ref[0])-Y(s.ref[1])}" fill="color-mix(in srgb,var(--${s.col}) 14%,transparent)"/>`;
+    s.ticks.forEach((tv,j)=>{if(W<520&&s.ticks.length>4&&j%2)return;const y=Y(tv);h+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${ml-6}" y="${y+4}" font-size="12" text-anchor="end" fill="var(--mut)">${s.tf(tv)}</text>`;});
+    let d='';for(let j=0;j<vis.length;j+=stride){const p=vis[j];d+=(d?'L':'M')+X(Math.max(p.t,t0)).toFixed(1)+' '+Y(p[s.k]).toFixed(1);}
+    const now=s.k==='trh'?S.trh:s.k==='tsh'?S.tsh:S.ft4;d+=`L${X(t1).toFixed(1)} ${Y(now).toFixed(1)}`;
+    h+=`<path d="${d}" fill="none" stroke="var(--${s.col})" stroke-width="2.2" stroke-linejoin="round"/>`;
+    h+=`<circle cx="${X(t1)}" cy="${Y(now)}" r="4" fill="var(--${s.col})"/><text x="${X(t1)+8}" y="${Y(now)+5}" font-size="14" font-weight="700" fill="var(--${s.col})">${s.fmt(now)}</text>`;
+    h+=`<text x="${ml+8}" y="${y0+18}" font-size="13" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${s.name}${s.ref?' · shaded: typical':''}</text>`;
+  });
+  const step=st.win<=2?.5:st.win<=14?(W<520?4:2):(W<520?20:10);
+  for(let d=Math.ceil(t0/step)*step;d<=t1;d+=step){const x=X(d);h+=`<text x="${x}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--mut)">${st.win<=2?f(d,1):f(d,0)}</text>`;}
+  h+=`<text x="${W-mr+4}" y="${H-8}" font-size="12" fill="var(--mut)">day</text>`;
+  ch.innerHTML=h;
+};
+
+/* readout table */
+const rt=document.getElementById('rt');
+const rows=[['TSH',()=>tshF(S.tsh),'0.4–4.0','mU/L'],['Free T4',()=>f(S.ft4,1),'10–22','pmol/L'],['Total T4',()=>f(S.pool/VD/MW,0),'60–150','nmol/L'],['T4 secretion',()=>f(S.g,1),'80–100','µg/day'],['Extrathyroidal T4 pool',()=>f(S.pool,0),'≈900','µg']];
+rt.innerHTML=rows.map((r,i)=>`<tr><td>${r[0]}</td><td class="n" id="r${i}"></td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const updRt=()=>rows.forEach((r,i)=>{const c=document.getElementById('r'+i),v=r[1]();if(c.textContent!==v)c.textContent=v;});
+
+/* controls */
+const play=document.getElementById('play'),clock=document.getElementById('clock');
+play.addEventListener('click',()=>{st.run=!st.run;play.textContent=st.run?'Pause':'Play';});
+document.getElementById('reset').addEventListener('click',()=>{reset();updAll(0);});
+const sl=(id,key)=>{const el=document.getElementById(id),o=document.getElementById(id+'v');el.addEventListener('input',()=>{S[key]=el.value/100;o.textContent=el.value+'%';});};
+sl('cap','cap');sl('drive','drive');
+const updClock=()=>{const d=Math.floor(S.t),m=Math.floor((S.t-d)*1440);clock.textContent=`Day ${d}, ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;};
+const updAll=rdt=>{updDia(rdt);drawChart();updRt();updClock();document.getElementById('capv').textContent=Math.round(S.cap*100)+'%';document.getElementById('drivev').textContent=Math.round(S.drive*100)+'%';};
+
+reset();buildDia();
+const roD=new ResizeObserver(()=>{buildDia();updDia(0);});roD.observe(diabox);
+const roC=new ResizeObserver(drawChart);roC.observe(chbox);
+let last=performance.now(),lastS=0,acc=0;
+const loop=now=>{
+  const rdt=Math.min(.1,(now-last)/1000);last=now;
+  if(st.run){let adv=st.speed*rdt;const n=Math.ceil(adv/.005);for(let i=0;i<n;i++){step(adv/n);if(S.t-lastS>=.01||S.t<lastS){hist.push({t:S.t,trh:S.trh,tsh:S.tsh,ft4:S.ft4});lastS=S.t;}}
+    while(hist.length>8000)hist.shift();}
+  acc+=rdt;updDia(st.run?rdt:0);if(acc>.05){acc=0;drawChart();updRt();updClock();}
+  requestAnimationFrame(loop);
+};
+updAll(0);requestAnimationFrame(loop);
+}
+</script>
+</body></html>
