@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thyroid hormone loop</title>
+<meta name="claude:search" content="An interactive time-stepped simulation of the thyroid hormone feedback loop. Hypothalamus, pituitary, thyroid, plasma and tissues are drawn as distinct compartments whose cells pulse faster as they work harder, with level gauges, a plasma tank of bound and free hormone, and hormone particles flowing along the links at a rate that tracks secretion. Every parameter is a dial on the diagram that you drag. Real units: TSH mU/L, free T4 pmol/L, total T4 nmol/L, µg/day.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a clear lab teaching model, calm and exact
+   IDEA a physiology control-loop board you can turn the knobs on
+   PICTURE the loop: compartments with pulsing cells and gauges, particle flows, dials on each part; small strip charts beside
+   COLOUR white or night ground; one hue per compartment, orange-red for inhibition and free hormone
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT laptop: diagram two-thirds, charts one-third; phone: title, diagram, charts stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--ink:light-dark(#14161c,#e9ebf0);--mut:light-dark(#5b6170,#a2a8b6);--line:light-dark(#dfe2e8,#2a2f3a);--panel:light-dark(#f5f6f9,#171b24);
+--hy:light-dark(#4338ca,#9599f7);--pi:light-dark(#0b7c7d,#3fc9c6);--th:light-dark(#b3133f,#ff6f8e);--pl:light-dark(#a86f00,#f0b429);--ti:light-dark(#7a5230,#d6a77d);--fb:light-dark(#d9480f,#ff8a4c);--col:light-dark(#f3d27a,#8a6a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,42px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:12px}
+p{margin:0 0 10px;max-width:72ch}
+.band{padding-block:clamp(18px,2.5vw,36px);padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.top{border-bottom:1px solid var(--line)}
+.lede{color:var(--mut);margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--pi);outline-offset:2px}
+#play{min-width:96px;background:var(--pi);color:#fff;border-color:transparent;font-weight:700}
+.clock{font:700 20px "Red Hat Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab{font-size:13px;color:var(--mut)}
+.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#chartbox{height:420px}
+svg text{font-family:"Red Hat Text",sans-serif;user-select:none;-webkit-user-select:none}
+.dial{cursor:ns-resize;touch-action:none;outline:none}
+.dial:focus-visible .knob{stroke-width:4}
+.hit{touch-action:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.eq{background:var(--panel);border-radius:10px;padding:14px 16px;font:14px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+@media(max-width:1000px){.main,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}#chartbox{height:380px}}
+</style></head><body>
+<header class="band top"><div class="wrap">
+<h1>Thyroid hormone loop</h1>
+<p class="lede">Cells pulse faster and brighter the harder a compartment works; gauges show each level against its normal mark; particles flow along each link at a rate set by secretion. Drag any dial up or down to change that part. Double-click a dial to restore it.</p>
+<div class="bar">
+<button id="play" type="button">Pause</button>
+<div class="seg" id="speeds" role="group" aria-label="Simulation speed"></div>
+<button id="reset" type="button">Reset all</button>
+<span class="clock" id="clock">Day 0, 00:00</span>
+</div></div></header>
+
+<main class="band"><div class="wrap main">
+<div class="fig" id="diabox"><svg id="dia" role="img" aria-label="Thyroid feedback loop with draggable dials"></svg></div>
+<div>
+<div class="bar" style="margin:0 0 8px"><span class="lab">Chart window</span><div class="seg" id="wins" role="group" aria-label="Chart window"></div></div>
+<div class="fig" id="chartbox"><svg id="chart" role="img" aria-label="Strip charts of TRH, TSH and free T4 over time"></svg></div>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Quantity</th><th style="text-align:right">Now</th><th style="text-align:right">Typical adult</th><th>Unit</th></tr></thead>
+<tbody id="rt"></tbody></table></div>
+<p class="lab" style="margin-top:8px">Reference ranges vary by laboratory; these are common adult values.</p>
+</div>
+</div></main>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap cols">
+<div>
+<h2>How the model works</h2>
+<div class="eq">FT4p  ← FT4 with lag τ                 (pituitary sensing)
+TRH   = drive × √(16 / FT4p)
+dTSH/dt = Smax·TRH / (1 + (FT4p/K)ⁿ) − (ln2/t½TSH)·TSH
+T4 out  = Gmax·capacity · TSH / (TSH + KT)
+dPool/dt = T4 out − (ln2/t½T4)·Pool
+TT4 = Pool / V ;  FT4 = TT4 × free fraction</div>
+<p class="lab" style="margin-top:8px">With every dial at default, Smax and Gmax give a resting state of TSH 1.5 mU/L, free T4 16 pmol/L and total T4 100 nmol/L. Moving a dial does not re-tune them, so the loop finds a new balance.</p>
+</div>
+<div>
+<h2>Numbers and where they come from</h2>
+<div class="scroll"><table>
+<thead><tr><th>Dial</th><th style="text-align:right">Default</th><th>Basis</th></tr></thead>
+<tbody id="pt"></tbody></table></div>
+<ul style="margin-top:12px">
+<li>Structure loosely follows SPINA-Thyr: Dietrich JW et al., “Calculated parameters of thyroid homeostasis”, Frontiers in Endocrinology, 2016. Other values from standard endocrinology texts.</li>
+<li>Portal TRH cannot be measured in people, so it is shown as a percentage of normal.</li>
+<li>Not yet modelled: T3 and deiodinases, iodine, the TSH day-night rhythm. For learning only.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+const MW=0.777,TSH0=1.5,FT40=16,TT40=100;
+const PARAMS=[
+ {k:'drive',box:'hy',lab:'TRH drive',def:1,min:0,max:3,f:v=>Math.round(v*100)+'%',b:'Input from the rest of the brain (cold, stress, illness)'},
+ {k:'smax',box:'pi',lab:'Max output',def:1,min:0,max:3,f:v=>Math.round(v*100)+'%',b:'Thyrotroph capacity; calibrated to the resting state'},
+ {k:'thsh',box:'pi',lab:'TSH t½',def:55,min:10,max:240,log:1,f:v=>Math.round(v)+' min',b:'Literature, about 50 to 60 min'},
+ {k:'k4',box:'pi',lab:'Set point',def:11,min:4,max:25,f:v=>v.toFixed(1)+' pmol/L',b:'Calibrated: FT4 where TSH output is half-suppressed'},
+ {k:'n',box:'pi',lab:'Steepness',def:8,min:1,max:12,f:v=>'n '+v.toFixed(1),b:'Calibrated: halving FT4 raises TSH about 25-fold'},
+ {k:'lag',box:'pi',lab:'Sense lag',def:6,min:.5,max:48,log:1,f:v=>(v<10?v.toFixed(1):Math.round(v))+' h',b:'Simplifies local T4→T3 conversion and nuclear action'},
+ {k:'cap',box:'th',lab:'Capacity',def:1,min:0,max:2,f:v=>Math.round(v*100)+'%',b:'Functioning thyroid tissue'},
+ {k:'kt',box:'th',lab:'TSH sens.',def:2.5,min:.25,max:25,log:1,f:v=>v.toFixed(v<1?2:1)+' mU/L',b:'TSH giving half-maximal output; calibrated'},
+ {k:'ff',box:'pl',lab:'Free fraction',def:.016,min:.004,max:.064,log:1,f:v=>v.toFixed(3)+'%',b:'Typical free/total ratio; falls when binding proteins rise'},
+ {k:'vd',box:'pl',lab:'Volume',def:12,min:5,max:25,f:v=>v.toFixed(1)+' L',b:'T4 distribution volume, literature 10 to 12 L'},
+ {k:'t4h',box:'ti',lab:'T4 t½',def:6.7,min:1,max:20,log:1,f:v=>v.toFixed(1)+' d',b:'Literature, about 6 to 7 days'}];
+const P={};PARAMS.forEach(p=>P[p.k]=p.def);
+const toU=(p,v)=>p.log?Math.log(v/p.min)/Math.log(p.max/p.min):(v-p.min)/(p.max-p.min);
+const fromU=(p,u)=>{u=Math.min(1,Math.max(0,u));return p.log?p.min*(p.max/p.min)**u:p.min+(p.max-p.min)*u;};
+const POOL0=TT40*12*MW,K0=Math.LN2/6.7,KTSH0=Math.LN2/(55/1440);
+const SMAX0=KTSH0*TSH0*(1+(FT40/11)**8),GMAX0=K0*POOL0*(TSH0+2.5)/TSH0,G0=K0*POOL0,SEC0=KTSH0*TSH0;
+const SPEEDS=[["1 min/s",1/1440],["10 min/s",10/1440],["1 h/s",1/24],["6 h/s",.25],["1 day/s",1],["1 wk/s",7]];
+const WINS=[["2 days",2],["14 days",14],["60 days",60]];
+const st={speed:1,win:14,run:true};
+let S,hist,lastS=0;
+const reset=()=>{PARAMS.forEach(p=>P[p.k]=p.def);S={t:0,pool:POOL0,tsh:TSH0,fp:FT40,ft4:FT40,tt4:TT40,trh:1,sec:SEC0,g:G0,clr:G0};hist=[];lastS=0;for(let t=-60;t<=0;t+=.05)hist.push({t,trh:1,tsh:TSH0,ft4:FT40});};
+const step=dt=>{
+  const kT=Math.LN2/(P.thsh/1440),k4=Math.LN2/P.t4h;
+  S.fp+=(S.ft4-S.fp)*(1-Math.exp(-dt/(P.lag/24)));
+  S.trh=P.drive*Math.sqrt(FT40/Math.max(S.fp,.05));
+  S.sec=SMAX0*P.smax*S.trh/(1+(S.fp/P.k4)**P.n);const ss=S.sec/kT;
+  S.tsh=ss+(S.tsh-ss)*Math.exp(-kT*dt);
+  S.g=GMAX0*P.cap*S.tsh/(S.tsh+P.kt);S.clr=k4*S.pool;
+  S.pool=Math.max(0,S.pool+(S.g-S.clr)*dt);S.t+=dt;
+  S.tt4=S.pool/P.vd/MW;S.ft4=S.tt4*1000*P.ff/100;
+};
+const f=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const tshF=v=>v<.1?f(v,3):v<10?f(v,2):f(v,1);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const seg=(id,list,key)=>{const el=document.getElementById(id);el.innerHTML=list.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===st[key]}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.v;for(const x of el.children)x.setAttribute('aria-pressed',x===b);drawChart();});};
+seg('speeds',SPEEDS,'speed');seg('wins',WINS,'win');
+
+/* ---------- diagram ---------- */
+const dia=document.getElementById('dia'),diabox=document.getElementById('diabox');
+const LAY={
+ wide:{w:820,h:640,box:{hy:[20,20,380,170],pi:[20,235,380,190],th:[20,470,380,150],ti:[480,20,320,170],pl:[480,235,320,385]},
+  flow:{trh:['M210 190 V231',218,214],tsh:['M210 425 V466',218,450],sec:['M400 545 H476',420,535],clr:['M640 235 V194',648,218]},
+  fb:{pi:'M480 300 H406',hy:'M480 270 H440 V105 H406'},fbl:[454,190]},
+ tall:{w:360,h:1380,box:{hy:[16,10,300,170],pi:[16,230,300,280],th:[16,560,300,160],pl:[16,770,300,380],ti:[16,1200,300,170]},
+  flow:{trh:['M166 180 V226',174,206],tsh:['M166 510 V556',174,536],sec:['M166 720 V766',174,746],clr:['M166 1150 V1196',174,1176]},
+  fb:{hy:'M316 840 H346 V95 H322',pi:'M316 870 H334 V380 H322'},fbl:null}};
+const BOX={hy:['Hypothalamus','TRH output vs normal'],pi:['Anterior pituitary','TSH in blood'],th:['Thyroid','T4 secretion'],ti:['Peripheral tissues','T4 taken up and broken down'],pl:['Plasma','free T4']};
+const FLAB={trh:'TRH',tsh:'TSH',sec:'T4',clr:'T4 out'},FCOL={trh:'hy',tsh:'pi',sec:'th',clr:'pl'};
+const GAUGE={hy:{v:()=>S.trh,lo:0,hi:3,base:1},pi:{v:()=>S.tsh,lo:.01,hi:100,log:1,base:TSH0,ref:[.4,4]},th:{v:()=>S.g,lo:0,hi:300,base:G0},ti:{v:()=>S.clr,lo:0,hi:300,base:G0},pl:{v:()=>S.ft4,lo:0,hi:40,base:FT40,ref:[10,22]}};
+const ACT={hy:()=>S.trh,pi:()=>S.sec/SEC0,th:()=>S.g/G0,ti:()=>S.clr/G0};
+const REL={trh:()=>S.trh,tsh:()=>S.sec/SEC0,sec:()=>S.g/G0,clr:()=>S.clr/G0};
+const gFrac=(g,v)=>Math.min(1,Math.max(0,g.log?Math.log(Math.max(v,g.lo)/g.lo)/Math.log(g.hi/g.lo):(v-g.lo)/(g.hi-g.lo)));
+const arc=(r,a0,a1)=>{const p=a=>[(r*Math.sin(a*Math.PI/180)).toFixed(2),(-r*Math.cos(a*Math.PI/180)).toFixed(2)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`;};
+let lay,E={},cells={},flows={},pl={},dials={};
+const seed=s=>()=>(s=s*16807%2147483647)/2147483647;
+const buildDia=()=>{
+  const W=diabox.clientWidth;const L=W<600?LAY.tall:LAY.wide;
+  diabox.style.height=Math.round(W*L.h/L.w)+'px';
+  if(L===lay)return;lay=L;dia.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+  <marker id="tb" viewBox="0 0 4 16" refX="2" refY="8" markerWidth="4" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><rect width="4" height="16" fill="var(--fb)"/></marker></defs>`;
+  const cellSpec={};
+  for(const[k,[x,y,w,bh]]of Object.entries(L.box)){
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="14" fill="color-mix(in srgb,var(--${k}) 9%,var(--bg))" stroke="var(--${k})" stroke-width="2"/>
+    <text x="${x+14}" y="${y+24}" font-size="15" font-weight="700" fill="var(--${k})">${BOX[k][0]}</text>
+    <text id="v_${k}" x="${x+14}" y="${y+54}" font-size="22" font-weight="700" fill="var(--ink)"></text>
+    <text id="s_${k}" x="${x+14}" y="${y+74}" font-size="13" fill="var(--mut)">${BOX[k][1]}</text>
+    <text id="w_${k}" x="${x+w-42}" y="${y+24}" font-size="13" font-weight="700" text-anchor="end" fill="var(--fb)"></text>`;
+    const g=GAUGE[k],gx=x+w-30,gy=y+34,gh=bh-48;
+    h+=`<rect x="${gx}" y="${gy}" width="16" height="${gh}" rx="4" fill="var(--bg)" stroke="var(--line)"/>`;
+    if(g.ref){const a=gFrac(g,g.ref[1]),b=gFrac(g,g.ref[0]);h+=`<rect x="${gx}" y="${gy+gh*(1-a)}" width="16" height="${gh*(a-b)}" fill="color-mix(in srgb,var(--${k}) 18%,transparent)"/>`;}
+    h+=`<rect id="g_${k}" x="${gx+3}" width="10" rx="2" fill="var(--${k})"/><line x1="${gx-4}" x2="${gx+20}" y1="${gy+gh*(1-gFrac(g,g.base))}" y2="${gy+gh*(1-gFrac(g,g.base))}" stroke="var(--ink)" stroke-width="2"/>`;
+    E['gy_'+k]=[gy,gh];
+    const ps=PARAMS.filter(p=>p.box===k),dr=(w-44)/ps.length<64?2:1,per=Math.ceil(ps.length/dr),sp=(w-44)/per;
+    if(k!=='pl'){
+      const cx0=x+184,cx1=x+w-44,cy0=y+12,cy1=y+bh-84-(dr-1)*80,cw=cx1-cx0,ch=cy1-cy0,cols=Math.max(1,Math.floor(cw/36)),rows=Math.max(1,Math.floor(ch/34)),n=Math.min(8,cols*rows);
+      const sx=cw/cols,sy=ch/rows;h+=`<g id="c_${k}">`;
+      for(let i=0;i<n;i++){const cx=cx0+sx*(i%cols+.5),cy=cy0+sy*(Math.floor(i/cols)+.5);
+        if(k==='hy')h+=`<g transform="translate(${cx} ${cy})"><path d="M-12 -8L0 0L12 -9M0 0L-2 13" stroke="var(--hy)" stroke-width="1.5" fill="none" opacity=".5"/><circle r="7" fill="var(--hy)"/></g>`;
+        else if(k==='pi')h+=`<g transform="translate(${cx} ${cy})"><circle r="11" fill="var(--pi)"/><circle r="2.5" cx="-4" cy="-3" fill="var(--bg)"/><circle r="2.5" cx="4" cy="2" fill="var(--bg)"/><circle r="2" cx="-1" cy="5" fill="var(--bg)"/></g>`;
+        else if(k==='th')h+=`<g transform="translate(${cx} ${cy})"><circle r="13" fill="var(--col)" stroke="var(--th)" stroke-width="5"/></g>`;
+        else h+=`<g transform="translate(${cx} ${cy})"><rect x="-11" y="-11" width="22" height="22" rx="5" fill="var(--ti)"/><circle r="4" fill="var(--bg)"/></g>`;}
+      h+='</g>';
+    }else{
+      const lx=x+14,ly=y+86,lw=w-58,lh=bh-170;pl={lx,ly,lw,lh};
+      h+=`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="8" fill="var(--bg)" stroke="var(--line)"/>
+      <rect id="liq" x="${lx}" width="${lw}" rx="8" fill="color-mix(in srgb,var(--pl) 30%,var(--bg))"/>
+      <line x1="${lx}" x2="${lx+lw}" y1="${ly+lh*.5}" y2="${ly+lh*.5}" stroke="var(--pl)" stroke-dasharray="4 4"/>
+      <text x="${lx+lw-6}" y="${ly+lh*.5-5}" font-size="12" text-anchor="end" fill="var(--mut)">normal total</text><g id="carr">`;
+      const r=seed(7);for(let i=0;i<14;i++){const cx=lx+14+r()*(lw-28),cy=ly+14+r()*(lh-28);h+=`<g data-y="${cy}"><circle cx="${cx}" cy="${cy}" r="9" fill="var(--pl)" opacity=".55"/><circle cx="${cx+5}" cy="${cy-5}" r="2.5" fill="var(--fb)"/></g>`;}
+      h+=`</g><g id="free">`;for(let i=0;i<80;i++)h+=`<circle r="2.6" fill="var(--fb)"/>`;
+      h+=`</g><text id="tt" x="${lx+8}" y="${ly+lh-8}" font-size="13" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="4"></text>`;
+    }
+    ps.forEach((p,i)=>{const row=Math.floor(i/per),cx=x+sp*(i%per+.5)+4,dy=y+bh-50-(dr-1-row)*80;h+=`<g class="dial" data-k="${p.k}" tabindex="0" role="slider" aria-label="${p.lab}" transform="translate(${cx} ${dy})">
+      <circle class="hit" r="30" fill="transparent"/>
+      <path d="${arc(17,-135,135)}" stroke="var(--line)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path class="va" stroke="var(--${k})" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <line class="dt" y1="-21" y2="-14" stroke="var(--ink)" stroke-width="2" transform="rotate(${-135+270*toU(p,p.def)})"/>
+      <circle class="knob" r="10" fill="var(--bg)" stroke="var(--${k})" stroke-width="2"/>
+      <line class="ptr" y1="-2" y2="-9" stroke="var(--${k})" stroke-width="3" stroke-linecap="round"/>
+      <text y="33" font-size="12" text-anchor="middle" fill="var(--mut)">${p.lab}</text>
+      <text class="dv" y="47" font-size="12.5" font-weight="700" text-anchor="middle" fill="var(--ink)"></text></g>`;});
+  }
+  for(const[k,[d,lx,ly]]of Object.entries(L.flow)){
+    h+=`<path id="p_${k}" d="${d}" fill="none" stroke="var(--${FCOL[k]})" stroke-width="3" opacity=".55" marker-end="url(#ah)"/>
+    <text x="${lx}" y="${ly}" font-size="13" font-weight="700" fill="var(--${FCOL[k]})" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${FLAB[k]}</text><g id="q_${k}">`;
+    for(let i=0;i<40;i++)h+=`<circle r="3.6" fill="var(--${FCOL[k]})" opacity="0"/>`;h+='</g>';}
+  for(const[k,d]of Object.entries(L.fb))h+=`<path id="f_${k}" d="${d}" fill="none" stroke="var(--fb)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#tb)"/>`;
+  if(L.fbl)h+=`<text x="${L.fbl[0]}" y="${L.fbl[1]}" font-size="13" font-weight="700" fill="var(--fb)" text-anchor="middle" transform="rotate(-90 ${L.fbl[0]} ${L.fbl[1]})" paint-order="stroke" stroke="var(--bg)" stroke-width="4">free T4 inhibits</text>`;
+  dia.innerHTML=h;
+  for(const k in L.box){E['v_'+k]=document.getElementById('v_'+k);E['w_'+k]=document.getElementById('w_'+k);E['g_'+k]=document.getElementById('g_'+k);const c=document.getElementById('c_'+k);if(c)cells[k]={els:[...c.children],ph:0};}
+  for(const k in L.flow){const p=document.getElementById('p_'+k);flows[k]={p,len:p.getTotalLength(),dots:[...document.getElementById('q_'+k).children],parts:flows[k]?.parts||[],acc:0};}
+  E.liq=document.getElementById('liq');E.tt=document.getElementById('tt');E.fpi=document.getElementById('f_pi');E.fhy=document.getElementById('f_hy');
+  E.carr=[...document.getElementById('carr').children];const rf=seed(3);
+  E.free=[...document.getElementById('free').children].map(c=>({c,x:pl.lx+8+rf()*(pl.lw-16),y:pl.ly+pl.lh*(.2+.78*rf())}));
+  dials={};dia.querySelectorAll('.dial').forEach(g=>{dials[g.dataset.k]={g,va:g.querySelector('.va'),ptr:g.querySelector('.ptr'),dv:g.querySelector('.dv')};});
+  PARAMS.forEach(updDial);
+};
+const updDial=p=>{const d=dials[p.k];if(!d)return;const u=toU(p,P[p.k]),a=-135+270*u;d.va.setAttribute('d',u>.003?arc(17,-135,a):'');d.ptr.setAttribute('transform',`rotate(${a})`);d.dv.textContent=p.f(P[p.k]);
+  d.dv.setAttribute('fill',Math.abs(u-toU(p,p.def))>.004?'var(--fb)':'var(--ink)');d.g.setAttribute('aria-valuetext',p.f(P[p.k]));};
+const setT=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s;};
+const warn=(v,lo,hi)=>v>hi?'▲ high':v<lo?'▼ low':'';
+const updDia=rdt=>{
+  setT(E.v_hy,f(S.trh*100,0)+'%');setT(E.v_pi,tshF(S.tsh)+' mU/L');setT(E.v_th,f(S.g,0)+' µg/day');setT(E.v_ti,f(S.clr,0)+' µg/day');setT(E.v_pl,f(S.ft4,1)+' pmol/L');
+  setT(E.w_hy,warn(S.trh,.67,1.5));setT(E.w_pi,warn(S.tsh,.4,4));setT(E.w_th,warn(S.g/G0,.67,1.5));setT(E.w_ti,warn(S.clr/G0,.67,1.5));setT(E.w_pl,warn(S.ft4,10,22));
+  for(const k in GAUGE){const g=GAUGE[k],[gy,gh]=E['gy_'+k],fr=gFrac(g,g.v());E['g_'+k].setAttribute('y',(gy+gh*(1-fr)).toFixed(1));E['g_'+k].setAttribute('height',(gh*fr).toFixed(1));}
+  for(const k in cells){const c=cells[k],a=Math.max(0,ACT[k]());c.ph+=rdt*Math.min(5,.9*a);
+    c.els.forEach((el,i)=>{const s=RM?1:1+.22*Math.max(0,Math.sin(2*Math.PI*(c.ph+i*.37)))*Math.min(1,a);el.firstElementChild.parentNode.style.opacity=(.18+.82*Math.min(1,a/1.6)).toFixed(2);el.setAttribute('transform',el.getAttribute('transform').replace(/ scale\([^)]*\)/,'')+` scale(${s.toFixed(3)})`);});}
+  const sf=Math.min(1,S.tt4/200),sy=pl.ly+pl.lh*(1-sf);E.liq.setAttribute('y',sy.toFixed(1));E.liq.setAttribute('height',(pl.lh*sf).toFixed(1));setT(E.tt,'Total T4 '+f(S.tt4,0)+' nmol/L (99.98% bound)');
+  E.carr.forEach(g=>g.setAttribute('opacity',+g.dataset.y>sy+8?1:0));
+  const nf=Math.min(80,Math.round(S.ft4*1.6));
+  E.free.forEach((d,i)=>{if(i>=nf){d.c.setAttribute('opacity',0);return;}
+    if(!RM){d.x+=(Math.random()-.5)*60*rdt;d.y+=(Math.random()-.5)*60*rdt;}
+    if(d.x<pl.lx+4||d.x>pl.lx+pl.lw-4)d.x=pl.lx+8+Math.random()*(pl.lw-16);
+    if(d.y<sy+4||d.y>pl.ly+pl.lh-4)d.y=sy+6+Math.random()*Math.max(1,pl.ly+pl.lh-sy-12);
+    d.c.setAttribute('opacity',1);d.c.setAttribute('cx',d.x.toFixed(1));d.c.setAttribute('cy',d.y.toFixed(1));});
+  const inh=(S.fp/P.k4)**P.n/(1+(S.fp/P.k4)**P.n);for(const e of[E.fpi,E.fhy])if(e){e.setAttribute('opacity',(.2+.8*inh).toFixed(2));e.setAttribute('stroke-width',(1+3*inh).toFixed(1));}
+  for(const k in flows){const fl=flows[k],r=Math.max(0,REL[k]());fl.p.setAttribute('stroke-width',Math.min(14,Math.max(1,3*Math.sqrt(r))).toFixed(1));
+    if(!RM){fl.acc+=rdt*Math.min(30,3*r);while(fl.acc>=1&&fl.parts.length<40){fl.parts.push(0);fl.acc-=1;}fl.acc=Math.min(fl.acc,1);
+      fl.parts=fl.parts.map(u=>u+rdt/1.1).filter(u=>u<1);}
+    fl.dots.forEach((c,i)=>{if(i>=fl.parts.length){c.setAttribute('opacity',0);return;}const pt=fl.p.getPointAtLength(fl.parts[i]*fl.len);c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));c.setAttribute('opacity',1);});}
+};
+/* dial dragging */
+let drag=null;
+dia.addEventListener('pointerdown',e=>{const g=e.target.closest('.dial');if(!g)return;e.preventDefault();g.focus();const p=PARAMS.find(q=>q.k===g.dataset.k);drag={p,u:toU(p,P[p.k]),x:e.clientX,y:e.clientY,id:e.pointerId};dia.setPointerCapture(e.pointerId);});
+dia.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const u=drag.u+((drag.y-e.clientY)+(e.clientX-drag.x))/180;P[drag.p.k]=fromU(drag.p,u);updDial(drag.p);});
+const end=e=>{if(drag&&e.pointerId===drag.id){drag=null;try{dia.releasePointerCapture(e.pointerId);}catch(_){}}};
+dia.addEventListener('pointerup',end);dia.addEventListener('pointercancel',end);
+dia.addEventListener('dblclick',e=>{const g=e.target.closest('.dial');if(!g)return;const p=PARAMS.find(q=>q.k===g.dataset.k);P[p.k]=p.def;updDial(p);});
+dia.addEventListener('keydown',e=>{const g=e.target.closest('.dial');if(!g)return;const p=PARAMS.find(q=>q.k===g.dataset.k);const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02}[e.key];
+  if(d){e.preventDefault();P[p.k]=fromU(p,toU(p,P[p.k])+d);updDial(p);}else if(e.key==='Home'||e.key==='0'){P[p.k]=p.def;updDial(p);}});
+
+/* ---------- chart ---------- */
+const ch=document.getElementById('chart'),chbox=document.getElementById('chartbox');
+const STRIPS=[
+ {k:'trh',name:'TRH, % of normal',col:'hy',lo:0,hi:3,ref:null,fmt:v=>f(v*100,0)+'%',ticks:[0,1,2,3],tf:v=>v*100+'%'},
+ {k:'tsh',name:'TSH, mU/L (log)',col:'pi',lo:.01,hi:100,log:true,ref:[.4,4],fmt:tshF,ticks:[.01,.1,1,10,100],tf:String},
+ {k:'ft4',name:'Free T4, pmol/L',col:'fb',lo:0,hi:40,ref:[10,22],fmt:v=>f(v,1),ticks:[0,10,20,30,40],tf:String}];
+const drawChart=()=>{
+  const W=chbox.clientWidth,H=chbox.clientHeight;if(!W)return;
+  const ml=40,mr=58,mt=6,mb=26,gap=24,sh=(H-mt-mb-gap*2)/3,t1=S.t,t0=t1-st.win,X=t=>ml+(t-t0)/st.win*(W-ml-mr);
+  const vis=hist.filter(p=>p.t>=t0-.05),stride=Math.max(1,Math.floor(vis.length/(W-ml-mr)));let h='';
+  STRIPS.forEach((s,i)=>{
+    const y0=mt+i*(sh+gap),Y=v=>{let a=s.log?(Math.log10(Math.max(v,s.lo))-Math.log10(s.lo))/(Math.log10(s.hi)-Math.log10(s.lo)):(v-s.lo)/(s.hi-s.lo);a=Math.min(1.02,Math.max(-.02,a));return y0+sh-a*sh;};
+    h+=`<rect x="${ml}" y="${y0}" width="${W-ml-mr}" height="${sh}" fill="var(--panel)"/>`;
+    if(s.ref)h+=`<rect x="${ml}" y="${Y(s.ref[1])}" width="${W-ml-mr}" height="${Y(s.ref[0])-Y(s.ref[1])}" fill="color-mix(in srgb,var(--${s.col}) 14%,transparent)"/>`;
+    s.ticks.forEach((tv,j)=>{if(s.ticks.length>4&&j%2)return;const y=Y(tv);h+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${ml-5}" y="${y+4}" font-size="12" text-anchor="end" fill="var(--mut)">${s.tf(tv)}</text>`;});
+    let d='';for(let j=0;j<vis.length;j+=stride){const p=vis[j];d+=(d?'L':'M')+X(Math.max(p.t,t0)).toFixed(1)+' '+Y(p[s.k]).toFixed(1);}
+    const now=s.k==='trh'?S.trh:s.k==='tsh'?S.tsh:S.ft4;d+=`L${X(t1).toFixed(1)} ${Y(now).toFixed(1)}`;
+    h+=`<path d="${d}" fill="none" stroke="var(--${s.col})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${X(t1)}" cy="${Y(now)}" r="4" fill="var(--${s.col})"/><text x="${X(t1)+7}" y="${Y(now)+5}" font-size="13" font-weight="700" fill="var(--${s.col})">${s.fmt(now)}</text>`;
+    h+=`<text x="${ml+6}" y="${y0+16}" font-size="12.5" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${s.name}</text>`;});
+  const stp=st.win<=2?.5:st.win<=14?4:20;
+  for(let d=Math.ceil(t0/stp)*stp;d<=t1;d+=stp)h+=`<text x="${X(d)}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--mut)">${st.win<=2?f(d,1):f(d,0)}</text>`;
+  h+=`<text x="${W-mr+4}" y="${H-8}" font-size="12" fill="var(--mut)">day</text>`;ch.innerHTML=h;
+};
+
+const rt=document.getElementById('rt');
+const rows=[['TSH',()=>tshF(S.tsh),'0.4–4.0','mU/L'],['Free T4',()=>f(S.ft4,1),'10–22','pmol/L'],['Total T4',()=>f(S.tt4,0),'60–150','nmol/L'],['T4 secretion',()=>f(S.g,1),'80–100','µg/day'],['T4 pool outside thyroid',()=>f(S.pool,0),'≈900','µg']];
+rt.innerHTML=rows.map((r,i)=>`<tr><td>${r[0]}</td><td class="n" id="r${i}"></td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const updRt=()=>rows.forEach((r,i)=>setT(document.getElementById('r'+i),r[1]()));
+document.getElementById('pt').innerHTML=PARAMS.map(p=>`<tr><td>${BOX[p.box][0]}: ${p.lab}</td><td class="n">${p.f(p.def)}</td><td>${p.b}</td></tr>`).join('');
+
+const play=document.getElementById('play'),clock=document.getElementById('clock');
+play.addEventListener('click',()=>{st.run=!st.run;play.textContent=st.run?'Pause':'Play';});
+document.getElementById('reset').addEventListener('click',()=>{reset();PARAMS.forEach(updDial);drawChart();});
+const updClock=()=>{const d=Math.floor(S.t),m=Math.floor((S.t-d)*1440);setT(clock,`Day ${d}, ${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`);};
+
+reset();buildDia();
+const roD=new ResizeObserver(()=>{buildDia();updDia(0);});roD.observe(diabox);
+const roC=new ResizeObserver(drawChart);roC.observe(chbox);
+let last=performance.now(),acc=0;
+const loop=now=>{
+  const rdt=Math.min(.1,(now-last)/1000);last=now;
+  if(st.run){const adv=st.speed*rdt,n=Math.ceil(adv/.005);for(let i=0;i<n;i++){step(adv/n);if(S.t-lastS>=.01){hist.push({t:S.t,trh:S.trh,tsh:S.tsh,ft4:S.ft4});lastS=S.t;}}
+    while(hist.length>8000)hist.shift();}
+  updDia(st.run?rdt:0);acc+=rdt;if(acc>.05){acc=0;drawChart();updRt();updClock();}
+  requestAnimationFrame(loop);
+};
+updDia(0);drawChart();updRt();updClock();requestAnimationFrame(loop);
+}
+</script>
+</body></html>
