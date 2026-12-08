@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron metabolism loop</title>
+<meta name="claude:search" content="An interactive time-stepped simulation of human iron metabolism: diet and gut, enterocyte (DMT1, ferroportin), plasma transferrin, bone marrow erythroblasts, red cells, macrophage recycling, liver stores and hepcidin, and iron losses. Cells pulse with activity, gauges show haemoglobin, transferrin saturation, ferritin and hepcidin against normal marks, iron particles flow at rates that track the model. Every parameter is a slider on the diagram and key levels can be dragged directly. Real units throughout.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a clear lab teaching model, calm and exact
+   IDEA a physiology control board for the body's iron
+   PICTURE the whole iron cycle: compartments with pulsing cells, gauges you can drag, iron particles flowing, sliders on each part
+   COLOUR white or night ground; one hue per compartment, rust for iron, violet for hepcidin's block
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT laptop: diagram two-thirds, charts one-third; phone: title, diagram, charts stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--ink:light-dark(#14161c,#e9ebf0);--mut:light-dark(#5b6170,#a2a8b6);--line:light-dark(#dfe2e8,#2f3542);--panel:light-dark(#f5f6f9,#171b24);
+--gu:light-dark(#76602a,#d4b96f);--en:light-dark(#0b7c7d,#3fc9c6);--pl:light-dark(#a86f00,#f0b429);--fe:light-dark(#c2410c,#ff8a4c);--li:light-dark(#8c2f4a,#f08aa8);--ma:light-dark(#4338ca,#9599f7);--rb:light-dark(#c92a2a,#ff6b6b);--mc:light-dark(#5c940d,#a9e34b);--lo:light-dark(#5b6170,#a2a8b6);--hp:light-dark(#9c36b5,#e599f7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,42px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:12px}
+p{margin:0 0 10px;max-width:72ch}
+.band{padding-block:clamp(18px,2.5vw,36px);padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+.wrap{max-width:1360px;margin:0 auto}
+.top{border-bottom:1px solid var(--line)}
+.lede{color:var(--mut);margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);border-radius:0}
+.seg button:last-child{border-right:0}
+button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--en);outline-offset:2px}
+#play{min-width:96px;background:var(--en);color:#fff;border-color:transparent;font-weight:700}
+.clock{font:700 20px "Red Hat Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lab{font-size:13px;color:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.main{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#chartbox{height:500px}
+svg text{font-family:"Red Hat Text",sans-serif;user-select:none;-webkit-user-select:none}
+#dia{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.ctl{cursor:pointer;touch-action:none;outline:none}
+.ctl:focus-visible .thumb{stroke-width:5}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.eq{background:var(--panel);border-radius:10px;padding:14px 16px;font:13.5px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+@media(max-width:1050px){.main,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}#chartbox{height:440px}}
+</style></head><body>
+<header class="band top"><div class="wrap">
+<h1>Iron metabolism</h1>
+<p class="lede">Iron is almost never excreted, so the body controls it at the door: hepcidin from the liver shuts ferroportin, the only iron exit from cells. Cells pulse faster and brighter the harder a part works. Gauges with a round handle can be dragged to set that level, then the loop responds. Slide any control sideways to change that part; double-tap a control to restore it.</p>
+<div class="bar">
+<button id="play" type="button">Pause</button>
+<div class="seg" id="speeds" role="group" aria-label="Simulation speed"></div>
+<button id="reset" type="button">Reset all</button>
+<span class="clock" id="clock">Day 0</span>
+</div>
+<div class="key"><span><i style="background:var(--fe)"></i>Iron</span><span><i style="background:var(--pl)"></i>Transferrin (carrier)</span><span><i style="background:var(--rb)"></i>Haemoglobin / red cells</span><span><i style="background:var(--hp)"></i>Hepcidin</span><span><i style="background:transparent;border:2px dashed var(--hp);border-radius:2px"></i>Blocks ferroportin</span></div>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<div class="fig" id="diabox"><svg id="dia" role="group" aria-label="Iron metabolism with controls"></svg></div>
+<div>
+<div class="bar" style="margin:0 0 8px"><span class="lab">Chart window</span><div class="seg" id="wins" role="group" aria-label="Chart window"></div></div>
+<div class="fig" id="chartbox"><svg id="chart" role="img" aria-label="Strip charts of haemoglobin, transferrin saturation, ferritin and hepcidin over time"></svg></div>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Quantity</th><th style="text-align:right">Now</th><th style="text-align:right">Typical adult</th><th>Unit</th></tr></thead>
+<tbody id="rt"></tbody></table></div>
+<p class="lab" style="margin-top:8px">Reference ranges vary by laboratory and sex; these are common adult male values.</p>
+</div>
+</div></main>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap cols">
+<div>
+<h2>How the model works</h2>
+<div class="eq">Ferroportin  Fpn = Fpn% · 4·Kh/(Kh + hepcidin)      (1 at rest, up to 4 with no hepcidin)
+Gut          uptake = diet · 20% · DMT1 ;  enterocyte exports k·Fpn·Fe, rest is shed in ~2 days
+Plasma       TSAT = plasma Fe / (transferrin · 25.1 µmol/g · 3 L)
+Marrow       uptake = drive · 21 mg/d · supply(TSAT),  supply = (1−e^(−TSAT/0.07)) normalised
+             new red cells after ~6 days ;  red cells die at RBC Fe / lifespan
+Macrophage   gains dying red cells, exports k·Fpn·Fe back to plasma
+Liver        takes up k·plasma Fe, exports k·Fpn·stores
+Hepcidin     target = 6 nM · output · (½·BMP6·S + ½·HFE·TSAT/30%)²,  S = stores/(stores+750 mg) ÷ ½
+             moves toward target with τ ≈ 12 h
+Losses       basal = 1 mg/d · √(TSAT/30%) ;  bleeding = mL/d · Hb · 3.4 mg/g
+Hb (g/L)     = red-cell Fe / (3.4 mg/g · 5 L) ;  ferritin (µg/L) ≈ stores (mg) / 8</div>
+<p class="lab" style="margin-top:8px">With every control at default the resting state is Hb 150 g/L, serum iron 18.8 µmol/L, TSAT 30%, ferritin about 110 µg/L, hepcidin 6 nmol/L, and about 1 mg/day absorbed to match 1 mg/day lost. Moving a control does not re-tune anything, so the loop finds a new balance, often over months.</p>
+</div>
+<div>
+<h2>Numbers and where they come from</h2>
+<div class="scroll"><table>
+<thead><tr><th>Control</th><th style="text-align:right">Default</th><th>Basis</th></tr></thead>
+<tbody id="pt"></tbody></table></div>
+<ul style="margin-top:12px">
+<li>Body iron about 3.5–4 g in men: about 2.5 g in haemoglobin, about 1 g stored (liver and macrophages), only 3–4 mg on transferrin, which turns over 6–10 times a day. Andrews NC, NEJM 1999; Hentze MW et al., Cell 2010.</li>
+<li>About 20–25 mg/day goes from old red cells through macrophages back to the marrow; only 1–2 mg/day is absorbed and lost. Ganz T, Physiol Rev 2013.</li>
+<li>Hepcidin binds ferroportin and causes it to be taken in and destroyed (Nemeth E et al., Science 2004). Serum hepcidin in men is roughly 1–20 nmol/L, median about 7 (Galesloot TE et al., Blood 2011); assays differ.</li>
+<li>Serum ferritin of 1 µg/L corresponds to about 8–10 mg of stored iron (Walters GO et al., J Clin Pathol 1973).</li>
+<li>Illustrative values: macrophage pool size (150 mg) and liver exchange rate (2 mg/day). Not yet modelled: EPO and erythroferrone, inflammation, haem vs non-heme iron, myoglobin and enzyme iron, iron that is not bound to transferrin. For learning only.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+/* ---------- constants (mg iron, days) ---------- */
+const VP=3,VB=5,MW=55.845,FEHB=3.4,H0=6,HK=.6,TSAT0=.3,TF0=2.5,CAPK=25.1*VP*MW/1000;
+const CAP0=TF0*CAPK,PL0=TSAT0*CAP0,HB0=150,KHB=FEHB*VB,RBC0=HB0*KHB,LIFE0=120,SEN0=RBC0/LIFE0,MAT0=6,E0=SEN0*MAT0;
+const M0=150,KM=SEN0/M0,L0=750,LUP0=2,KLU=LUP0/PL0,KLE=LUP0/L0,DIET0=15,UPF0=.25,ENL0=2,KEX=.5*(1/3.75)/(1-1/3.75),EN0=DIET0*UPF0/(KEX+1/ENL0),ABS0=KEX*EN0,BAS0=1,FERK=8;
+const SN=1-Math.exp(-TSAT0/.07),supF=t=>Math.min(1.02,(1-Math.exp(-t/.07))/SN);
+const pc=v=>Math.round(v*100)+'%';
+const PARAMS=[
+ {k:'diet',box:'gu',lab:'Diet iron',def:15,min:0,max:60,f:v=>v.toFixed(1)+' mg/d',b:'Typical Western diet 10–20 mg/day (about 6 mg per 1000 kcal)'},
+ {k:'dmt1',box:'en',lab:'DMT1 uptake',def:1,min:0,max:3,f:pc,b:'At default 20% of dietary iron enters the gut cells (DcytB + DMT1)'},
+ {k:'enl',box:'en',lab:'Cell life',def:2,min:.5,max:6,f:v=>v.toFixed(1)+' d',b:'Iron not exported is lost when villus cells are shed, after about 2–3 days'},
+ {k:'tf',box:'pl',lab:'Transferrin',def:2.5,min:1,max:5,f:v=>v.toFixed(2)+' g/L',b:'Typical 2.0–3.6 g/L; each gram binds 25 µmol iron (TIBC ≈ 63 µmol/L at default)'},
+ {k:'hamp',box:'li',lab:'Hepcidin output',def:1,min:0,max:3,f:pc,b:'HAMP gene capacity; calibrated to 6 nmol/L at rest'},
+ {k:'bmp',box:'li',lab:'Store sensing',def:1,min:0,max:2,f:pc,b:'BMP6 / hemojuvelin signal from liver iron stores (half the drive at rest)'},
+ {k:'hfe',box:'li',lab:'Saturation sensing',def:1,min:0,max:2,f:pc,b:'HFE / TfR2 sensing of iron on transferrin (half the drive at rest)'},
+ {k:'lup',box:'li',lab:'Liver uptake',def:1,min:0,max:3,f:pc,b:'Hepatocyte uptake of transferrin iron, about 2 mg/day at rest (illustrative)'},
+ {k:'ery',box:'ma',lab:'Erythropoiesis',def:1,min:0,max:3,f:pc,b:'Red-cell production drive, 21 mg iron/day at rest. Becomes EPO-driven in the next step'},
+ {k:'mat',box:'ma',lab:'Maturation',def:6,min:2,max:12,f:v=>v.toFixed(1)+' d',b:'Erythroblast to circulating red cell, about 5–7 days'},
+ {k:'life',box:'rb',lab:'RBC lifespan',def:120,min:10,max:150,f:v=>Math.round(v)+' d',b:'About 120 days; shortened in haemolysis'},
+ {k:'fpn',box:'mc',lab:'Ferroportin',def:1,min:0,max:3,f:pc,b:'Ferroportin made by all iron-exporting cells (gut, macrophage, liver)'},
+ {k:'bas',box:'lo',lab:'Basal loss',def:1,min:.2,max:3,f:v=>v.toFixed(2)+' mg/d',b:'Shed skin and gut cells, sweat, urine: about 1 mg/day in men'},
+ {k:'bleed',box:'lo',lab:'Blood loss',def:0,min:0,max:60,f:v=>v.toFixed(1)+' mL/d',b:'1 mL blood ≈ 0.5 mg iron. Average menstrual loss ≈ 35 mL/cycle ≈ 1.2 mL/day'}];
+const P={};
+const toU=(p,v)=>p.log?Math.log(v/p.min)/Math.log(p.max/p.min):(v-p.min)/(p.max-p.min);
+const fromU=(p,u)=>{u=Math.min(1,Math.max(0,u));return p.log?p.min*(p.max/p.min)**u:p.min+(p.max-p.min)*u;};
+const SPEEDS=[["1 h/s",1/24],["6 h/s",.25],["1 day/s",1],["1 wk/s",7],["1 mo/s",30],["3 mo/s",91],["1 yr/s",365]];
+const WINS=[["14 days",14],["90 days",90],["1 year",365],["4 years",1460],["20 years",7300]];
+const st={speed:7,win:365,run:true};
+let S,hist,lastS=0;
+const derive=()=>{S.cap=P.tf*CAPK;S.tsat=Math.min(1,S.Pl/S.cap);S.si=S.Pl/VP/MW*1000;S.hb=S.RBC/KHB;S.fer=(S.L+S.M)/FERK;S.Fpn=P.fpn*(H0+HK)/(HK+S.H);S.hif=1+Math.max(0,1-S.tsat/TSAT0);S.sto=S.L+S.M;S.sup=supF(S.tsat);
+  S.tot=S.Pl+S.En+S.E+S.RBC+S.M+S.L;};
+const flux=()=>{S.upt=P.diet*UPF0*P.dmt1*S.hif;S.exE=KEX*S.Fpn*S.En;S.shE=S.En/P.enl;S.um=P.ery*SEN0*S.sup;S.mat=S.E/P.mat;S.sen=S.RBC/P.life;S.bld=S.RBC*P.bleed/(VB*1000);
+  S.exM=KM*S.Fpn*S.M;S.lin=KLU*P.lup*S.Pl;S.lex=KLE*S.Fpn*S.L;S.bas=P.bas*(.4+.6*Math.sqrt(Math.min(4,S.sto/(L0+M0))))*Math.min(1,S.tsat/.05);
+  const Ls=S.L/(S.L+L0)/.5,sig=.5*P.bmp*Ls+.5*P.hfe*S.tsat/TSAT0;S.Ht=H0*P.hamp*sig*sig;};
+const reset=()=>{PARAMS.forEach(p=>P[p.k]=p.def);S={t:0,En:EN0,Pl:PL0,E:E0,RBC:RBC0,M:M0,L:L0,H:H0};derive();flux();
+  hist=[];lastS=0;for(let t=-7300;t<=0;t+=5)hist.push({t,hb:HB0,tsat:30,fer:S.fer,hep:H0});};
+const step=dt=>{
+  derive();flux();
+  S.H+=(S.Ht-S.H)*(1-Math.exp(-dt/.5));
+  S.En=Math.max(0,S.En+(S.upt-S.exE-S.shE)*dt);
+  S.Pl=Math.max(0,S.Pl+(S.exE+S.exM+S.lex-S.um-S.lin-S.bas)*dt);
+  S.E=Math.max(0,S.E+(S.um-S.mat)*dt);
+  S.RBC=Math.max(0,S.RBC+(S.mat-S.sen-S.bld)*dt);
+  S.M=Math.max(0,S.M+(S.sen-S.exM)*dt);
+  S.L=Math.max(0,S.L+(S.lin-S.lex)*dt);
+  S.t+=dt;derive();flux();};
+const f=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hpF=v=>v<1?f(v,2):v<10?f(v,1):f(v,0);
+const ferF=v=>v<10?f(v,1):f(v,0);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seg=(id,list,key)=>{const el=document.getElementById(id);el.innerHTML=list.map(([l,v])=>`<button type="button" data-v="${v}" aria-pressed="${v===st[key]}">${l}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=+b.dataset.v;for(const x of el.children)x.setAttribute('aria-pressed',x===b);drawChart();});};
+seg('speeds',SPEEDS,'speed');seg('wins',WINS,'win');
+
+/* ---------- diagram layout ---------- */
+const dia=document.getElementById('dia'),diabox=document.getElementById('diabox');
+const ORDER=['gu','en','pl','li','ma','rb','mc','lo'];
+const BOX={gu:['Diet and gut',''],en:['Gut lining cells','absorbed'],pl:['Plasma transferrin',''],li:['Liver','stores + hepcidin'],ma:['Bone marrow','erythroblasts'],rb:['Red cells','circulating'],mc:['Macrophages','spleen, marrow'],lo:['Losses','']};
+const TANK={gu:1,pl:1,rb:1};
+const FK={upt:'gu',abs:'fe',tom:'fe',mat:'rb',sen:'rb',rec:'fe',lin:'fe',lout:'fe',bas:'lo',bld:'rb',fen:'hp',fmc:'hp'};
+const WIDE={w:1000,h:930,box:{gu:[20,20,230,200],en:[20,250,230,290],pl:[290,130,400,350],li:[730,20,250,460],lo:[20,580,230,300],ma:[290,580,200,300],rb:[530,580,200,300],mc:[770,580,210,300]},
+  flow:{upt:['M135 220 V246',143,240,'uptake'],abs:['M250 450 H286',0,0,''],tom:['M380 480 V576',388,532,'Tf-iron'],mat:['M490 730 H526',0,0,''],sen:['M730 730 H766',0,0,''],
+   rec:['M860 580 V545 H600 V484',700,538,'recycled iron'],lin:['M690 230 H726',0,0,''],lout:['M730 330 H694',0,0,''],bas:['M310 480 V545 H135 V576',180,568,'basal loss'],bld:['M630 880 V905 H135 V884',360,900,'bleeding']},
+  fb:{fen:'M730 70 H270 V330 H254',fmc:'M905 480 V576'},fbl:[500,62]};
+const ROW=58;
+const tallLayout=W=>{const x=50,w=264,box={},flow={};let y=10;
+  for(const k of ORDER){const gs=GA[k].length*32+12,n=PARAMS.filter(p=>p.box===k).length,per=Math.max(1,Math.floor((w-14-gs)/125)),rows=Math.ceil(n/per);
+    const bh=86+(k==='pl'?190:k==='rb'||k==='gu'?110:80)+rows*ROW+8;box[k]=[x,y,w,bh];y+=bh+52;}
+  const B=k=>{const[a,b,c,d]=box[k];return{x:a,y:b,w:c,h:d,b:b+d,r:a+c};},v=(k1,k2,cx,lab)=>[`M${cx} ${B(k1).b} V${B(k2).y-4}`,cx+8,(B(k1).b+B(k2).y)/2+5,lab];
+  flow.upt=v('gu','en',182,'uptake');flow.abs=v('en','pl',182,'absorbed');
+  flow.lin=[`M140 ${B('pl').b} V${B('li').y-4}`,148,(B('pl').b+B('li').y)/2+5,'in'];flow.lout=[`M224 ${B('li').y} V${B('pl').b+4}`,232,(B('pl').b+B('li').y)/2+5,'out'];
+  flow.tom=[`M314 ${B('pl').b-40} H326 V${B('ma').y+30} H318`,0,0,''];flow.mat=v('ma','rb',182,'new red cells');flow.sen=v('rb','mc',182,'old red cells');
+  flow.rec=[`M50 ${B('mc').y+40} H10 V${B('pl').y+60} H46`,0,0,''];flow.bas=[`M50 ${B('pl').b-30} H24 V${B('lo').y+40} H46`,0,0,''];
+  flow.bld=[`M314 ${B('rb').b-30} H352 V${B('lo').y+70} H318`,0,0,''];
+  return{w:360,h:y-40,box,flow,fb:{fen:`M50 ${B('li').y+40} H38 V${B('en').y+60} H46`,fmc:`M314 ${B('li').b-40} H340 V${B('mc').y+60} H318`},fbl:null};};
+const GA={
+ gu:[],
+ en:[{lab:'Fpn',c:'hp',v:()=>S.Fpn,lo:.05,hi:12,log:1,base:1}],
+ pl:[{lab:'TSAT',c:'pl',v:()=>S.tsat*100,lo:0,hi:100,base:30,ref:[20,45],set:v=>S.Pl=v/100*S.cap}],
+ li:[{lab:'Fer',c:'fe',v:()=>S.fer,lo:3,hi:5000,log:1,base:(L0+M0)/FERK,ref:[30,300],set:v=>{const s=v*FERK,tot=S.L+S.M||1;S.L=s*S.L/tot;S.M=s*S.M/tot;}},
+     {lab:'Hep',c:'hp',v:()=>S.H,lo:.05,hi:100,log:1,base:H0,ref:[1,20],set:v=>S.H=v}],
+ ma:[{lab:'supply',c:'fe',v:()=>S.sup*100,lo:0,hi:110,base:100}],
+ rb:[{lab:'Hb',c:'rb',v:()=>S.hb,lo:40,hi:200,base:HB0,ref:[130,170],set:v=>S.RBC=v*KHB}],
+ mc:[{lab:'iron',c:'fe',v:()=>S.M,lo:0,hi:600,base:M0,set:v=>S.M=v}],
+ lo:[]};
+const ACT={gu:()=>P.diet/DIET0,en:()=>S.exE/ABS0,li:()=>S.Ht/H0,ma:()=>S.um/SEN0,mc:()=>S.exM/SEN0,lo:()=>(S.bas+S.bld)/BAS0};
+const REL={upt:()=>S.upt/(DIET0*UPF0),abs:()=>S.exE/ABS0,tom:()=>S.um/SEN0,mat:()=>S.mat/SEN0,sen:()=>S.sen/SEN0,rec:()=>S.exM/SEN0,lin:()=>S.lin/LUP0,lout:()=>S.lex/LUP0,bas:()=>S.bas/BAS0,bld:()=>S.bld/BAS0,fen:()=>S.H/H0,fmc:()=>S.H/H0};
+const gFrac=(g,v)=>Math.min(1,Math.max(0,g.log?Math.log(Math.max(v,g.lo)/g.lo)/Math.log(g.hi/g.lo):(v-g.lo)/(g.hi-g.lo)));
+const gVal=(g,u)=>{u=Math.min(1,Math.max(0,u));return g.log?g.lo*(g.hi/g.lo)**u:g.lo+(g.hi-g.lo)*u;};
+const seed=s=>()=>(s=s*16807%2147483647)/2147483647;
+let lay,layKind,E={},cells={},flows={},tanks={},ctl={},gauges=[];
+let SLOT=125;
+const buildDia=()=>{
+  const W=diabox.clientWidth,kind=W<640?'tall':'wide';const L=kind==='tall'?tallLayout(W):WIDE;
+  diabox.style.height=Math.round(W*L.h/L.w)+'px';
+  if(kind===layKind)return;layKind=kind;lay=L;SLOT=kind==='wide'?112:125;dia.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+  <marker id="tb" viewBox="0 0 4 16" refX="2" refY="8" markerWidth="4" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><rect width="4" height="16" fill="var(--hp)"/></marker></defs>`;
+  gauges=[];tanks={};
+  for(const k of ORDER){const[x,y,w,bh]=L.box[k];
+    const gs=GA[k].length*32+12,ps=PARAMS.filter(p=>p.box===k),use=w-14-gs,per=Math.max(1,Math.min(ps.length,Math.floor(use/SLOT))),rows=Math.ceil(ps.length/per),sw=use/per,sh=rows*ROW+8;
+    h+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="14" fill="color-mix(in srgb,var(--${k}) 8%,var(--bg))" stroke="var(--${k})" stroke-width="2"/>
+    <text x="${x+14}" y="${y+24}" font-size="15" font-weight="700" fill="var(--${k})">${BOX[k][0]}</text>
+    <text id="v_${k}" x="${x+14}" y="${y+54}" font-size="22" font-weight="700" fill="var(--ink)"></text>
+    <text id="s_${k}" x="${x+14}" y="${y+74}" font-size="13" fill="var(--mut)">${BOX[k][1]}</text>
+    <text id="w_${k}" x="${x+w-gs-6}" y="${y+24}" font-size="13" font-weight="700" text-anchor="end" fill="var(--fe)"></text>`;
+    GA[k].forEach((g,i)=>{const gx=x+w-30-i*32,gy=y+38,gh=bh-52;g.gx=gx;g.gy=gy;g.gh=gh;g.id=k+i;gauges.push(g);
+      h+=`<text x="${gx+8}" y="${y+30}" font-size="10.5" text-anchor="middle" fill="var(--${g.c})" font-weight="700">${g.lab}</text>
+      <g ${g.set?`class="ctl" data-g="${g.id}" tabindex="0" role="slider" aria-label="${g.lab} level"`:''}><rect x="${gx-8}" y="${gy-6}" width="32" height="${gh+12}" fill="transparent"/>
+      <rect x="${gx}" y="${gy}" width="16" height="${gh}" rx="4" fill="var(--bg)" stroke="var(--line)"/>`;
+      if(g.ref){const a=gFrac(g,g.ref[1]),b=gFrac(g,g.ref[0]);h+=`<rect x="${gx}" y="${gy+gh*(1-a)}" width="16" height="${gh*(a-b)}" fill="color-mix(in srgb,var(--${g.c}) 20%,transparent)"/>`;}
+      const by=gy+gh*(1-gFrac(g,g.base));
+      h+=`<rect id="g_${g.id}" x="${gx+3}" width="10" rx="2" fill="var(--${g.c})"/><line x1="${gx-4}" x2="${gx+20}" y1="${by}" y2="${by}" stroke="var(--ink)" stroke-width="2"/>`;
+      if(g.set)h+=`<circle class="thumb" id="t_${g.id}" cx="${gx+8}" r="9" fill="var(--bg)" stroke="var(--${g.c})" stroke-width="3"/>`;
+      h+='</g>';});
+    const ax0=x+14,ax1=x+w-gs-4,ay0=y+86,ay1=y+bh-sh-8,cw=ax1-ax0,ch=ay1-ay0;
+    if(TANK[k]){tanks[k]={lx:ax0,ly:ay0,lw:cw,lh:ch};
+      h+=`<rect x="${ax0}" y="${ay0}" width="${cw}" height="${ch}" rx="8" fill="var(--bg)" stroke="var(--line)"/><g id="dots_${k}">`;
+      if(k==='gu')for(let i=0;i<60;i++)h+=`<rect x="-3" y="-3" width="6" height="6" rx="1.5" fill="var(--gu)"/>`;
+      if(k==='pl')for(let i=0;i<50;i++)h+=`<g><circle cx="-5" r="5.5" fill="var(--bg)" stroke="var(--pl)" stroke-width="2"/><circle cx="5" r="5.5" fill="var(--bg)" stroke="var(--pl)" stroke-width="2"/><circle class="a" cx="-5" r="3" fill="var(--fe)"/><circle class="b" cx="5" r="3" fill="var(--fe)"/></g>`;
+      if(k==='rb')for(let i=0;i<70;i++)h+=`<g><ellipse rx="8" ry="6" fill="var(--rb)"/><ellipse rx="3.5" ry="2.5" fill="var(--bg)" opacity=".45"/></g>`;
+      h+='</g>';
+      if(k==='pl')h+=`<text id="tft" x="${ax0+8}" y="${ay0+ch-8}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="4"></text>`;
+    }else{
+      const cols=Math.max(1,Math.floor(cw/38)),rws=Math.max(1,Math.floor(ch/38)),n=Math.min(10,cols*rws),sx=cw/cols,sy=ch/rws;h+=`<g id="c_${k}">`;
+      for(let i=0;i<n;i++){const cx=(ax0+sx*(i%cols+.5)).toFixed(1),cy=(ay0+sy*(Math.floor(i/cols)+.5)).toFixed(1);h+=`<g data-t="translate(${cx} ${cy})" transform="translate(${cx} ${cy})">`;
+        if(k==='en')h+=`<rect x="-8" y="-14" width="16" height="28" rx="4" fill="var(--en)"/><circle class="fe" cy="-2" r="3" fill="var(--fe)"/><rect class="fp" x="-6" y="11" width="12" height="4" rx="1" fill="var(--fe)"/>`;
+        else if(k==='li')h+=`<path d="M-12 -7L0 -14L12 -7V7L0 14L-12 7Z" fill="var(--li)"/><circle class="fe" r="4" fill="var(--fe)"/>`;
+        else if(k==='ma')h+=`<circle r="12" fill="var(--ma)"/><circle class="fe" r="6" fill="var(--rb)"/>`;
+        else if(k==='mc')h+=`<path d="M-14 -4C-14 -14 -2 -16 4 -12C14 -12 16 -2 13 4C14 12 4 16 -2 13C-10 15 -16 6 -14 -4Z" fill="var(--mc)"/><circle class="fe" r="5" fill="var(--fe)"/><rect class="fp" x="11" y="-3" width="5" height="6" rx="1" fill="var(--fe)"/><rect class="fp" x="-17" y="-3" width="5" height="6" rx="1" fill="var(--fe)"/>`;
+        else if(k==='lo')h+=`<path d="M0 -12C5 -4 9 1 9 5A9 9 0 0 1 -9 5C-9 1 -5 -4 0 -12Z" fill="var(--lo)"/>`;
+        h+='</g>';}
+      h+='</g>';}
+    ps.forEach((p,i)=>{const c=i%per,r=Math.floor(i/per),x0=x+14+c*sw,ty=y+bh-14-(rows-1-r)*ROW-12,t0=x0+8,t1=x0+sw-14;p.t0=t0;p.t1=t1;
+      h+=`<g class="ctl" data-k="${p.k}" tabindex="0" role="slider" aria-label="${p.lab}"><rect x="${x0}" y="${ty-34}" width="${sw}" height="${ROW-6}" fill="transparent"/>
+      <text x="${t0-2}" y="${ty-14}" font-size="12" fill="var(--mut)">${p.lab}</text><text class="sv" x="${t1+6}" y="${ty-14}" font-size="12" font-weight="700" text-anchor="end"></text>
+      <line x1="${t0}" x2="${t1}" y1="${ty}" y2="${ty}" stroke="var(--line)" stroke-width="7" stroke-linecap="round"/>
+      <line class="sf" x1="${t0}" y1="${ty}" y2="${ty}" stroke="var(--${k})" stroke-width="7" stroke-linecap="round"/>
+      <line x1="${t0+(t1-t0)*toU(p,p.def)}" x2="${t0+(t1-t0)*toU(p,p.def)}" y1="${ty-9}" y2="${ty+9}" stroke="var(--ink)" stroke-width="2"/>
+      <circle class="thumb" cy="${ty}" r="10" fill="var(--bg)" stroke="var(--${k})" stroke-width="3"/></g>`;});
+  }
+  for(const[k,[d,lx,ly,lb]]of Object.entries(L.flow)){
+    h+=`<path id="p_${k}" d="${d}" fill="none" stroke="var(--${FK[k]})" stroke-width="3" opacity=".5" marker-end="url(#ah)"/>`;
+    if(lb)h+=`<text x="${lx}" y="${ly}" font-size="13" font-weight="700" fill="var(--${FK[k]})" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${lb}</text>`;
+    h+=`<g id="q_${k}">`;for(let i=0;i<40;i++)h+=k==='sen'||k==='mat'||k==='bld'?`<ellipse rx="5" ry="3.6" opacity="0"/>`:`<circle r="3.6" opacity="0"/>`;h+='</g>';}
+  for(const[k,d]of Object.entries(L.fb)){h+=`<path id="p_${k}" d="${d}" fill="none" stroke="var(--hp)" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#tb)"/><g id="q_${k}">`;for(let i=0;i<40;i++)h+=`<circle r="3.4" fill="var(--hp)" opacity="0"/>`;h+='</g>';}
+  if(L.fbl)h+=`<text id="fbt" x="${L.fbl[0]}" y="${L.fbl[1]}" font-size="13" font-weight="700" fill="var(--hp)" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="4"></text>`;
+  dia.innerHTML=h;
+  for(const k of ORDER){for(const s of['v_','s_','w_'])E[s+k]=document.getElementById(s+k);const c=document.getElementById('c_'+k);if(c)cells[k]={els:[...c.children],ph:cells[k]?.ph||0};else delete cells[k];}
+  gauges.forEach(g=>{g.el=document.getElementById('g_'+g.id);g.th=document.getElementById('t_'+g.id);});
+  flows={};for(const k of[...Object.keys(L.flow),...Object.keys(L.fb)]){const p=document.getElementById('p_'+k);flows[k]={p,len:p.getTotalLength(),dots:[...document.getElementById('q_'+k).children],parts:[],acc:0,off:k[0]==='f'?0:null};}
+  E.fbt=document.getElementById('fbt');E.tft=document.getElementById('tft');
+  const rf=seed(3);for(const k in tanks){const t=tanks[k];t.d=[...document.getElementById('dots_'+k).children].map(c=>({c,x:t.lx+12+rf()*(t.lw-24),y:t.ly+12+rf()*(t.lh-24),ra:rf(),rb:rf(),a:c.querySelector('.a'),b:c.querySelector('.b')}));}
+  ctl={};dia.querySelectorAll('.ctl[data-k]').forEach(g=>{ctl[g.dataset.k]={g,sf:g.querySelector('.sf'),th:g.querySelector('.thumb'),sv:g.querySelector('.sv')};});
+  PARAMS.forEach(updCtl);
+};
+const updCtl=p=>{const c=ctl[p.k];if(!c)return;const x=p.t0+(p.t1-p.t0)*toU(p,P[p.k]);c.sf.setAttribute('x2',x.toFixed(1));c.th.setAttribute('cx',x.toFixed(1));c.sv.textContent=p.f(P[p.k]);
+  c.sv.setAttribute('fill',Math.abs(toU(p,P[p.k])-toU(p,p.def))>.004?'var(--fe)':'var(--ink)');c.g.setAttribute('aria-valuetext',p.f(P[p.k]));};
+const setT=(el,s)=>{if(el&&el.textContent!==s)el.textContent=s;};
+const moveTank=(t,rdt,n,draw)=>t.d.forEach((d,i)=>{if(i>=n){d.c.setAttribute('opacity',0);return;}
+  if(!RM){d.x+=(Math.random()-.5)*50*rdt;d.y+=(Math.random()-.5)*50*rdt;}
+  if(d.x<t.lx+10||d.x>t.lx+t.lw-10)d.x=t.lx+12+Math.random()*(t.lw-24);
+  if(d.y<t.ly+10||d.y>t.ly+t.lh-10)d.y=t.ly+12+Math.random()*(t.lh-24);
+  d.c.setAttribute('opacity',1);d.c.setAttribute('transform',`translate(${d.x.toFixed(1)} ${d.y.toFixed(1)})`);if(draw)draw(d);});
+const ab=(el,v,lo,hi,txt)=>{const a=v>hi?'▲ ':v<lo?'▼ ':'';setT(el,a+txt);el.setAttribute('fill',a?'var(--fe)':'var(--ink)');};
+const updDia=rdt=>{
+  setT(E.v_gu,f(P.diet,1)+' mg/d');setT(E.s_gu,'uptake '+f(S.upt,1)+' · faeces '+f(P.diet-S.exE,1)+' mg/d');
+  ab(E.v_en,S.exE,.5,2.5,f(S.exE,2)+' mg/d');setT(E.s_en,'absorbed · '+f(S.shE,1)+' mg/d shed back');
+  ab(E.v_pl,S.si,10,30,f(S.si,1)+' µmol/L');setT(E.s_pl,'serum iron · TSAT '+f(S.tsat*100,0)+'% · '+f(S.Pl,2)+' mg');
+  ab(E.v_li,S.H,1,20,hpF(S.H)+' nmol/L');setT(E.s_li,'hepcidin · stores '+f(S.L,0)+' mg');
+  setT(E.v_ma,f(S.um,1)+' mg/d');setT(E.s_ma,'iron into new red cells');
+  ab(E.v_rb,S.hb,130,170,f(S.hb,0)+' g/L Hb');setT(E.s_rb,'red-cell iron '+f(S.RBC/1000,2)+' g');
+  setT(E.v_mc,f(S.exM,1)+' mg/d');setT(E.s_mc,'recycled · holding '+f(S.M,0)+' mg');
+  setT(E.v_lo,f(S.bas+S.bld,2)+' mg/d');setT(E.s_lo,'basal '+f(S.bas,2)+' + blood '+f(S.bld,2));
+  setT(E.w_li,S.fer<15?'▼ stores empty':S.fer>1000?'▲ iron overload':'');setT(E.w_ma,S.sup<.9?'▼ iron-limited':'');setT(E.w_en,S.Fpn>2?'Fpn open':S.Fpn<.5?'Fpn shut':'');
+  for(const g of gauges){const fr=gFrac(g,g.v()),yy=g.gy+g.gh*(1-fr);g.el.setAttribute('y',yy.toFixed(1));g.el.setAttribute('height',(g.gh*fr).toFixed(1));if(g.th)g.th.setAttribute('cy',yy.toFixed(1));}
+  const fpo=Math.min(1,.12+.88*S.Fpn/2).toFixed(2);
+  for(const k in cells){const c=cells[k],a=Math.max(0,ACT[k]());c.ph+=rdt*Math.min(5,.9*a);
+    c.els.forEach((el,i)=>{const s=RM?1:1+.22*Math.max(0,Math.sin(2*Math.PI*(c.ph+i*.37)))*Math.min(1,a);el.style.opacity=(.25+.75*Math.min(1,a/1.4)).toFixed(2);el.setAttribute('transform',el.dataset.t+` scale(${s.toFixed(3)})`);
+      const fe=el.querySelector('.fe');
+      if(k==='en'){fe.setAttribute('r',(1+3*Math.sqrt(S.En/EN0)).toFixed(1));}
+      if(k==='li'){fe.setAttribute('r',Math.min(11,1+3*Math.sqrt(S.L/L0)*1.2).toFixed(1));el.style.opacity=(.3+.7*Math.min(1,a)).toFixed(2);}
+      if(k==='mc')fe.setAttribute('r',Math.min(11,1+4*Math.sqrt(S.M/M0)).toFixed(1));
+      if(k==='ma'){fe.setAttribute('r',(2+6*Math.min(1,S.sup)).toFixed(1));fe.setAttribute('opacity',(.25+.75*Math.min(1,S.sup)**2).toFixed(2));}
+      for(const p of el.querySelectorAll('.fp'))p.setAttribute('opacity',fpo);});}
+  if(tanks.gu)moveTank(tanks.gu,rdt,Math.min(60,Math.round(P.diet*2.4)));
+  if(tanks.pl){const n=Math.min(50,Math.round(P.tf*10));moveTank(tanks.pl,rdt,n,d=>{d.a.setAttribute('opacity',d.ra<S.tsat?1:0);d.b.setAttribute('opacity',d.rb<S.tsat?1:0);});
+    setT(E.tft,'transferrin '+f(P.tf,2)+' g/L · '+f(S.tsat*100,0)+'% of sites hold iron');}
+  if(tanks.rb)moveTank(tanks.rb,rdt,Math.min(70,Math.round(S.hb/150*40)));
+  setT(E.fbt,'hepcidin blocks ferroportin · '+f(S.H/H0*100,0)+'% of normal');
+  for(const k in flows){const fl=flows[k],r=Math.max(0,REL[k]());fl.p.setAttribute('stroke-width',Math.min(14,Math.max(1,3*Math.sqrt(r))).toFixed(1));
+    if(fl.off!=null){fl.p.setAttribute('opacity',(.15+.85*Math.min(1,r/1.5)).toFixed(2));if(!RM){fl.off-=rdt*24*Math.min(4,r);fl.p.setAttribute('stroke-dashoffset',fl.off.toFixed(1));}}
+    if(!RM){fl.acc+=rdt*Math.min(30,3*r);while(fl.acc>=1&&fl.parts.length<40){fl.parts.push({u:0});fl.acc-=1;}fl.acc=Math.min(fl.acc,1);
+      fl.parts.forEach(q=>q.u+=rdt/1.1);fl.parts=fl.parts.filter(q=>q.u<1);}
+    fl.dots.forEach((c,i)=>{const q=fl.parts[i];if(!q){c.setAttribute('opacity',0);return;}const pt=fl.p.getPointAtLength(q.u*fl.len);
+      if(c.tagName==='ellipse'){c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));c.setAttribute('fill','var(--rb)');}
+      else{c.setAttribute('cx',pt.x.toFixed(1));c.setAttribute('cy',pt.y.toFixed(1));if(fl.off==null)c.setAttribute('fill',`var(--${FK[k]})`);}c.setAttribute('opacity',1);});}
+};
+/* ---------- controls ---------- */
+let drag=null,tap={k:null,t:0};
+const svgPt=e=>{const m=dia.getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f};};
+const apply=e=>{const pt=svgPt(e);if(drag.p){const p=drag.p;P[p.k]=fromU(p,(pt.x-p.t0)/(p.t1-p.t0));updCtl(p);}else{const g=drag.g;drag.gv=gVal(g,(g.gy+g.gh-pt.y)/g.gh);g.set(drag.gv);derive();flux();updDia(0);}};
+dia.addEventListener('touchstart',e=>{if(e.target.closest('.ctl'))e.preventDefault();},{passive:false});
+dia.addEventListener('pointerdown',e=>{const c=e.target.closest('.ctl');if(!c)return;e.preventDefault();c.focus({preventScroll:true});
+  const key=c.dataset.k||c.dataset.g,now=performance.now();
+  if(c.dataset.k&&tap.k===key&&now-tap.t<350){const p=PARAMS.find(q=>q.k===key);P[key]=p.def;updCtl(p);tap={k:null,t:0};return;}
+  tap={k:key,t:now};drag={id:e.pointerId,p:PARAMS.find(q=>q.k===c.dataset.k),g:gauges.find(g=>g.id===c.dataset.g)};
+  try{dia.setPointerCapture(e.pointerId);}catch(_){}apply(e);});
+dia.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)apply(e);});
+const end=e=>{if(drag&&e.pointerId===drag.id){drag=null;try{dia.releasePointerCapture(e.pointerId);}catch(_){}}};
+dia.addEventListener('pointerup',end);dia.addEventListener('pointercancel',end);
+dia.addEventListener('keydown',e=>{const c=e.target.closest('.ctl');if(!c)return;const d={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02}[e.key];if(!d)return;e.preventDefault();
+  if(c.dataset.k){const p=PARAMS.find(q=>q.k===c.dataset.k);P[p.k]=fromU(p,toU(p,P[p.k])+d);updCtl(p);}else{const g=gauges.find(q=>q.id===c.dataset.g);g.set(gVal(g,gFrac(g,g.v())+d));derive();flux();}});
+
+/* ---------- chart ---------- */
+const ch=document.getElementById('chart'),chbox=document.getElementById('chartbox');
+const STRIPS=[
+ {k:'hb',name:'Haemoglobin, g/L',col:'rb',lo:40,hi:200,ref:[130,170],fmt:v=>f(v,0),ticks:[50,100,150,200]},
+ {k:'tsat',name:'Transferrin saturation, %',col:'pl',lo:0,hi:100,ref:[20,45],fmt:v=>f(v,0),ticks:[0,50,100]},
+ {k:'fer',name:'Ferritin, µg/L (log)',col:'fe',lo:3,hi:5000,log:true,ref:[30,300],fmt:ferF,ticks:[10,100,1000]},
+ {k:'hep',name:'Hepcidin, nmol/L (log)',col:'hp',lo:.05,hi:100,log:true,ref:[1,20],fmt:hpF,ticks:[.1,1,10,100]}];
+const drawChart=()=>{
+  const W=chbox.clientWidth,H=chbox.clientHeight;if(!W)return;
+  const ml=44,mr=58,mt=6,mb=26,gap=22,n=STRIPS.length,sh=(H-mt-mb-gap*(n-1))/n,t1=S.t,t0=t1-st.win,X=t=>ml+(t-t0)/st.win*(W-ml-mr);
+  const vis=hist.filter(p=>p.t>=t0-6),stride=Math.max(1,Math.floor(vis.length/(W-ml-mr)));let h='';
+  const cur={hb:S.hb,tsat:S.tsat*100,fer:S.fer,hep:S.H};
+  STRIPS.forEach((s,i)=>{
+    const y0=mt+i*(sh+gap),Y=v=>{let a=s.log?(Math.log10(Math.max(v,s.lo))-Math.log10(s.lo))/(Math.log10(s.hi)-Math.log10(s.lo)):(v-s.lo)/(s.hi-s.lo);a=Math.min(1.02,Math.max(-.02,a));return y0+sh-a*sh;};
+    h+=`<rect x="${ml}" y="${y0}" width="${W-ml-mr}" height="${sh}" fill="var(--panel)"/>`;
+    if(s.ref)h+=`<rect x="${ml}" y="${Y(s.ref[1])}" width="${W-ml-mr}" height="${Y(s.ref[0])-Y(s.ref[1])}" fill="color-mix(in srgb,var(--${s.col}) 16%,transparent)"/>`;
+    s.ticks.forEach(tv=>{const y=Y(tv);h+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${ml-5}" y="${y+4}" font-size="12" text-anchor="end" fill="var(--mut)">${tv}</text>`;});
+    let d='';for(let j=0;j<vis.length;j+=stride){const p=vis[j];d+=(d?'L':'M')+X(Math.max(p.t,t0)).toFixed(1)+' '+Y(p[s.k]).toFixed(1);}
+    const now=cur[s.k];d+=`L${X(t1).toFixed(1)} ${Y(now).toFixed(1)}`;
+    h+=`<path d="${d}" fill="none" stroke="var(--${s.col})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${X(t1)}" cy="${Y(now)}" r="4" fill="var(--${s.col})"/><text x="${X(t1)+7}" y="${Y(now)+5}" font-size="13" font-weight="700" fill="var(--${s.col})">${s.fmt(now)}</text>`;
+    h+=`<text x="${ml+6}" y="${y0+15}" font-size="12.5" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--panel)" stroke-width="4">${s.name}</text>`;});
+  const yrs=st.win>=365,stp=st.win<=14?2:st.win<=90?15:st.win<=365?60:st.win<=1460?365:1825;
+  for(let d=Math.ceil(t0/stp)*stp;d<=t1;d+=stp)h+=`<text x="${X(d)}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--mut)">${st.win>=1460?f(d/365,0):f(d,0)}</text>`;
+  h+=`<text x="${W-mr+4}" y="${H-8}" font-size="12" fill="var(--mut)">${st.win>=1460?'year':'day'}</text>`;ch.innerHTML=h;
+};
+const rt=document.getElementById('rt');
+const rows=[['Haemoglobin',()=>f(S.hb,0),'130–170','g/L'],['Serum iron',()=>f(S.si,1),'10–30','µmol/L'],['TIBC',()=>f(P.tf*25.1,0),'45–72','µmol/L'],['Transferrin saturation',()=>f(S.tsat*100,0),'20–45','%'],
+ ['Ferritin',()=>ferF(S.fer),'30–300','µg/L'],['Hepcidin',()=>hpF(S.H),'≈1–20','nmol/L'],['Absorbed',()=>f(S.exE,2),'1–2','mg/day'],['Lost',()=>f(S.bas+S.bld,2),'1–2','mg/day'],
+ ['Marrow iron use',()=>f(S.um,1),'20–25','mg/day'],['Recycled by macrophages',()=>f(S.exM,1),'20–25','mg/day'],['Iron stores (liver + macrophage)',()=>f(S.L+S.M,0),'≈1000','mg'],['Total body iron',()=>f(S.tot/1000,2),'3.5–4','g']];
+rt.innerHTML=rows.map((r,i)=>`<tr><td>${r[0]}</td><td class="n" id="r${i}"></td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const updRt=()=>rows.forEach((r,i)=>setT(document.getElementById('r'+i),r[1]()));
+document.getElementById('pt').innerHTML=PARAMS.map(p=>`<tr><td>${BOX[p.box][0]}: ${p.lab}</td><td class="n">${p.f(p.def)}</td><td>${p.b}</td></tr>`).join('');
+
+const play=document.getElementById('play'),clock=document.getElementById('clock');
+play.addEventListener('click',()=>{st.run=!st.run;play.textContent=st.run?'Pause':'Play';});
+document.getElementById('reset').addEventListener('click',()=>{reset();PARAMS.forEach(updCtl);drawChart();});
+const updClock=()=>{const d=Math.floor(S.t),y=Math.floor(d/365);setT(clock,y?`Year ${y}, day ${d%365}`:`Day ${d}, ${String(Math.floor((S.t-d)*24)).padStart(2,'0')}:00`);};
+
+reset();buildDia();
+const roD=new ResizeObserver(()=>{buildDia();updDia(0);});roD.observe(diabox);
+const roC=new ResizeObserver(drawChart);roC.observe(chbox);
+let last=performance.now(),acc=0;
+const loop=now=>{
+  const rdt=Math.min(.1,(now-last)/1000);last=now;
+  if(st.run){const adv=st.speed*rdt,n=Math.ceil(adv/.01),si=st.speed>=91?1:st.speed>=7?.25:.02;
+    for(let i=0;i<n;i++){step(adv/n);if(drag&&drag.g&&drag.gv!=null){drag.g.set(drag.gv);derive();flux();}
+      if(S.t-lastS>=si){hist.push({t:S.t,hb:S.hb,tsat:S.tsat*100,fer:S.fer,hep:S.H});lastS=S.t;}}
+    if(hist.length>40000)hist.splice(0,hist.length-36000);}
+  updDia(st.run?rdt:0);acc+=rdt;if(acc>.05){acc=0;drawChart();updRt();updClock();}
+  requestAnimationFrame(loop);
+};
+updDia(0);drawChart();updRt();updClock();requestAnimationFrame(loop);
+window.__sim={S:()=>S,P,step,reset};
+}
+</script>
+</body></html>
