@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fundoscopy interpreter</title>
+<meta name="claude:search" content="An interactive teaching page for interpreting fundoscopy. A drawn right-eye fundus lets you switch retinal signs on and off: haemorrhages, exudates, cotton wool spots, disc swelling, cupping, new vessels, drusen, detachment. Disorder presets show the patterns of diabetic and hypertensive retinopathy, vein and artery occlusion, papilloedema, glaucoma, AMD and more, with best-match ranking and referral notes. A dark ophthalmoscopy atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE practical clinical teaching for junior doctors and GP trainees: calm, exact, action-minded
+   IDEA an ophthalmoscopy atlas you can take apart: one fundus, every sign a switch
+   PICTURE a large drawn right fundus, labelled in place, beside disorder presets and the signs list
+   COLOUR darkened exam room: warm near-black ground, the fundus orange-red leads, teal for what is switched on, urgency colours for referral
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT laptop: fundus left (sticky), disorders, notes, matches and signs right; phone: stacked */
+:root{color-scheme:dark;--bg:#110d0c;--hd:#2a110b;--panel:#1b1513;--panel2:#231a17;--line:#3a2c28;--ink:#f4eeeb;--mut:#bfaea8;--acc:#3fd0bf;--sd:#ff6b6b;--ur:#ffa94d;--rt:#74c0fc;--gp:#8ce99a;--no:#ced4da}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h2{font-size:22px;margin:28px 0 10px}
+h3{font-size:24px}
+p{margin:0 0 10px;max-width:70ch}
+ul{margin:0;padding-left:20px}li{margin-bottom:5px}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1300px;margin:0 auto}
+.top{background:var(--hd)}
+.lede{color:#e5cfc6;margin-top:10px}
+.lab{font-size:14px;color:var(--mut)}
+button{font:500 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:#5c4741}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#05201d;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.view{position:sticky;top:12px}
+.fig{position:relative;aspect-ratio:1;width:100%;max-width:680px;margin-inline:auto}
+.fig svg{display:block;width:100%;height:100%}
+#labs{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;display:flex;align-items:center;gap:5px;transform:translate(-5px,-50%);white-space:nowrap}
+.pin.l{flex-direction:row-reverse;transform:translate(calc(-100% + 5px),-50%)}
+.pin i{width:9px;height:9px;flex:none;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.55)}
+.pin b{position:relative;font:600 13px "Red Hat Text",sans-serif;color:#fff;background:rgba(14,9,8,.78);padding:2px 8px;border-radius:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
+.side h2:first-child{margin-top:0}
+.grp{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.grp>span{font-size:14px;color:var(--mut);padding-top:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:0 12px}
+.chip i,.badge i{width:9px;height:9px;border-radius:50%;flex:none}
+.chip[aria-pressed=true] i{box-shadow:0 0 0 2px #05201d}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:18px}
+.note .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.badge{display:inline-flex;align-items:center;gap:7px;font:700 14px "Red Hat Text",sans-serif;padding:4px 11px;border-radius:999px;color:#1a0d0a}
+.note h4{font:700 15px "Red Hat Text",sans-serif;margin:14px 0 6px;color:var(--mut)}
+.note .ed{font-size:14px;color:var(--ur);margin:0 0 8px}
+.m{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;min-height:52px}
+.m .tr{height:10px;border-radius:5px;background:#33261f;overflow:hidden}
+.m .tr span{display:block;height:100%;background:var(--acc);border-radius:5px}
+.m em{font-style:normal;font-size:13px;color:var(--mut);grid-column:1/-1}
+.m b{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--mut)}
+.fg h3{font-size:16px;color:var(--mut);margin:18px 0 8px;font-family:"Red Hat Text",sans-serif;font-weight:700;letter-spacing:0}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.fx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+.fx:has(input:checked){border-color:var(--acc);background:var(--panel2)}
+.fx input{grid-row:1/4;appearance:none;-webkit-appearance:none;width:38px;height:22px;margin:2px 0 0;border-radius:11px;background:#43332e;position:relative;cursor:pointer;transition:background .15s}
+.fx input::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#e9dcd7;transition:transform .15s}
+.fx input:checked{background:var(--acc)}
+.fx input:checked::before{transform:translateX(16px);background:#05201d}
+.fx .nm{font-weight:700;display:flex;align-items:center;gap:8px}
+.fx .nm i{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.fx .lk{font-size:14px;color:var(--mut);line-height:1.4}
+.fx .tk{display:none;font-size:14px;line-height:1.4;margin-top:4px;color:var(--ink)}
+.fx:has(input:checked) .tk{display:block}
+.sys{background:#180f0d;border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.steps div{background:var(--panel);border-radius:12px;padding:14px;position:relative}
+.steps b{display:block;font:700 18px "Red Hat Display",sans-serif;margin-bottom:6px;color:#ffb38a}
+.steps p{font-size:15px;margin:0}
+.flags li{margin-bottom:8px}
+.flags li::marker{color:var(--sd)}
+.desc{background:var(--panel);border-radius:12px;padding:14px 16px;margin-top:14px}
+footer{padding:18px max(4vw,16px) 32px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:980px){.main,.cols{grid-template-columns:minmax(0,1fr)}.view{top:0;z-index:2;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line)}.fig{max-width:min(100%,44vh)}.view .bar{margin-top:8px}.view .bar .lab{display:none}}
+@media(max-width:520px){.grp{grid-template-columns:minmax(0,1fr)}.grp>span{padding-top:0}.m{grid-template-columns:minmax(0,1fr) 3.2em}.m .tr{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* fundus vessels */
+.art{fill:none;stroke:#c63a2a;stroke-linecap:round;stroke-width:calc(var(--w)*var(--ak,1))}
+.vein{fill:none;stroke:var(--vc,#7a1511);stroke-linecap:round;stroke-width:calc(var(--w)*var(--vk,1))}
+.rf{fill:none;stroke:var(--rc,#f6a184);stroke-opacity:.6;stroke-linecap:round;stroke-width:calc(var(--w)*var(--rk,.3)*var(--ak,1))}
+.bead{fill:var(--vc,#7a1511)}
+svg.narrow{--ak:.58;--rc:#f9c27e;--rk:.6}
+svg.venous{--vk:1.55;--vc:#560c09}
+svg.venous #veins{filter:url(#tort)}
+</style></head><body>
+
+<header class="band top"><div class="wrap">
+<h1>Fundoscopy interpreter</h1>
+<p class="lede">One drawn right fundus with every sign on a switch. Load a disorder to see its pattern, or switch on the signs you saw and check which diagnoses fit best.</p>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<section class="view" aria-label="Fundus">
+<div class="fig"><svg id="fun" viewBox="0 0 600 600" role="img" aria-label="Drawn right fundus showing the signs switched on"></svg><div id="labs" aria-hidden="true"></div></div>
+<div class="bar">
+<button id="lab" type="button" aria-pressed="true">Labels</button>
+<button id="clr" type="button">Reset to normal</button>
+<span class="lab">Right eye, as in a fundus photo: disc on the nasal (right) side, macula 2.5 disc diameters temporal to it.</span>
+</div>
+</section>
+
+<section class="side">
+<h2>Disorders</h2>
+<div id="dis"></div>
+<article id="note" class="note" aria-live="polite"></article>
+<h2>Best matches</h2>
+<p class="lab">Ranked by overlap between the signs switched on and each disorder's pattern. Select one to load it.</p>
+<div id="match"></div>
+<h2>Signs</h2>
+<p class="lab">Switch signs on to build your own picture. When a sign is on, the list shows what to think of.</p>
+<div id="finds" class="fg"></div>
+</section>
+</div></main>
+
+<section class="band sys"><div class="wrap cols">
+<div>
+<h2 style="margin-top:0">A systematic look</h2>
+<div class="steps">
+<div><b>Red reflex</b><p>From arm's length. Dull or absent: cataract, vitreous haemorrhage, detachment. A white reflex in a child is retinoblastoma until proven otherwise.</p></div>
+<div><b>Disc</b><p>Follow a vessel to it. Colour (pink or pale), contour (margins, swelling), cup (ratio, rim, notches).</p></div>
+<div><b>Vessels</b><p>Follow each arcade out. Calibre and A:V ratio, crossings, beading, new vessels, emboli.</p></div>
+<div><b>Background</b><p>Sweep all four quadrants. Red lesions, yellow or white lesions, pigment, elevation.</p></div>
+<div><b>Macula</b><p>Last, as the light is uncomfortable: ask the patient to look into it. Foveal reflex, exudates, haemorrhage, drusen.</p></div>
+</div>
+<div class="desc"><b>Describe by position and size.</b> Use quadrants (superotemporal, inferonasal…) and disc diameters (DD) from the disc or fovea: <i>"Three flame haemorrhages 2 DD superotemporal to the disc; circinate exudates 1 DD from the fovea."</i></div>
+</div>
+<div>
+<h2 style="margin-top:0">Same-day red flags</h2>
+<ul class="flags">
+<li>Sudden painless loss of vision: artery or vein occlusion, vitreous haemorrhage, detachment</li>
+<li>New flashes, a shower of floaters or a curtain: retinal tear or detachment</li>
+<li>Swollen discs: measure blood pressure and assess the same day</li>
+<li>Blood pressure of 180/120 mmHg or more with retinal haemorrhages or disc swelling</li>
+<li>Cherry-red spot or a pale, swollen retina</li>
+<li>Sudden distortion or central blur in an older adult: fast-track to a macular service</li>
+</ul>
+</div>
+</div></section>
+
+<footer><div class="wrap">Drawn teaching illustrations, not patient photographs, simplified to show each sign clearly. Grading follows the NHS Diabetic Eye Screening Programme and Keith–Wagener–Barker; always follow your local referral pathways.</div></footer>
+
+<script>
+{
+const C=[300,300],RF=288,D=[395,295],M=[222,305];
+const r1=n=>Math.round(n*10)/10;
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const inF=(p,m=0)=>hyp(p,C)<RF-m;
+const pol=(o,a,d)=>[o[0]+d*Math.cos(a*Math.PI/180),o[1]+d*Math.sin(a*Math.PI/180)];
+const angTo=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+const tr=(p,a)=>`transform="translate(${r1(p[0])} ${r1(p[1])})${a!=null?` rotate(${r1(a)})`:''}"`;
+
+/* ---------- data ---------- */
+const F=[
+{id:'swell',g:'Optic disc',z:'o',n:'Disc swelling',s:'Disc swelling',sw:'#f2a877',a:[366,254],look:'Raised, hyperaemic disc with blurred margins; vessels hidden as they cross the margin; no visible cup.',think:'Papilloedema (both eyes), malignant hypertension, CRVO; optic neuritis or ischaemic optic neuropathy (usually one eye).'},
+{id:'cup',g:'Optic disc',z:'o',n:'Enlarged cup',s:'Enlarged cup',sw:'#fff1d6',a:[404,282],look:'Cup-to-disc ratio 0.7 or more, a thin or notched rim, vessels kinking over the cup edge.',think:'Glaucoma. Compare the eyes: a difference over 0.2 is suspicious.'},
+{id:'pallor',g:'Optic disc',z:'u',n:'Disc pallor',s:'Pale disc',sw:'#f7efe4',a:[410,316],look:'Chalky white disc with sharp margins and few small vessels crossing it.',think:'Optic atrophy: old optic neuritis, compression, ischaemia, toxins; waxy pallor in retinitis pigmentosa.'},
+{id:'dischaem',g:'Optic disc',z:'o',n:'Disc haemorrhage',s:'Disc haemorrhage',sw:'#b3170e',a:[370,330],look:'A small splinter haemorrhage crossing the disc margin.',think:'Glaucoma, where it signals progression; also seen with disc swelling.'},
+{id:'nvd',g:'Optic disc',z:'o',n:'New vessels on the disc (NVD)',s:'NVD',sw:'#e0503a',a:[420,272],look:'Fine, tangled, irregular vessels on the disc or within 1 disc diameter of it.',think:'Proliferative diabetic retinopathy, ischaemic CRVO. High risk of bleeding.'},
+{id:'narrow',g:'Vessels',z:'',n:'Arteriolar narrowing',s:'Narrow arterioles',sw:'#f4b06a',a:[0,0],look:'Thin arterioles (A:V ratio under 2:3) with a widened light reflex: "copper" or "silver wiring".',think:'Hypertension, arteriosclerosis; attenuated vessels in CRAO and retinitis pigmentosa.'},
+{id:'avnip',g:'Vessels',z:'',n:'AV nipping',s:'AV nipping',sw:'#7a1511',a:[0,0],look:'A vein seems to taper or vanish either side of an arteriole crossing it.',think:'Chronic hypertension. AV crossings are where branch vein occlusions start.'},
+{id:'venous',g:'Vessels',z:'',n:'Dilated, tortuous veins',s:'Engorged veins',sw:'#560c09',a:[0,0],look:'Dark, engorged, winding veins.',think:'CRVO, papilloedema, hyperviscosity.'},
+{id:'beading',g:'Vessels',z:'o',n:'Venous beading',s:'Venous beading',sw:'#7a1511',a:[0,0],look:'Sausage-like, segmental swelling along a vein.',think:'Severe non-proliferative (pre-proliferative) diabetic retinopathy: retinal ischaemia.'},
+{id:'embolus',g:'Vessels',z:'o',n:'Arteriolar embolus',s:'Embolus',sw:'#fff3b8',a:[0,0],look:'A bright, yellow, refractile plaque at an arteriolar fork (Hollenhorst plaque).',think:'Emboli from the carotid or heart: artery occlusion, amaurosis fugax.'},
+{id:'nve',g:'Vessels',z:'o',n:'New vessels elsewhere (NVE)',s:'NVE',sw:'#d0412f',a:[0,0],look:'Fronds of fine vessels growing from a vein, usually along the arcades.',think:'Proliferative diabetic retinopathy, ischaemic vein occlusion.'},
+{id:'ma',g:'Red lesions',z:'u',n:'Microaneurysms',s:'Microaneurysms',sw:'#c0180f',a:[250,334],look:'Tiny, sharp red dots, narrower than a main vein.',think:'The earliest sign of diabetic retinopathy.'},
+{id:'dotblot',g:'Red lesions',z:'u',n:'Dot and blot haemorrhages',s:'Blot haemorrhages',sw:'#8c0f09',a:[316,356],look:'Round, dark red spots deep in the retina.',think:'Diabetic retinopathy (many: pre-proliferative), vein occlusion, hypertension.'},
+{id:'flame',g:'Red lesions',z:'o',n:'Flame haemorrhages',s:'Flame haemorrhages',sw:'#a5160d',a:[0,0],look:'Feathery, splinter-shaped haemorrhages in the nerve fibre layer, pointing towards the disc.',think:'Hypertension, vein occlusion, papilloedema.'},
+{id:'hemSector',g:'Red lesions',z:'o',n:'Haemorrhages in one sector',s:'Sector haemorrhages',sw:'#a5160d',a:[150,140],look:'Haemorrhages confined to the area one vein drains, beyond an AV crossing.',think:'Branch retinal vein occlusion.'},
+{id:'hem4q',g:'Red lesions',z:'o',n:'Haemorrhages in all four quadrants',s:'Four-quadrant haemorrhages',sw:'#9a130b',a:[470,470],look:'Widespread flame and blot haemorrhages everywhere: the "stormy sunset".',think:'Central retinal vein occlusion.'},
+{id:'vh',g:'Red lesions',z:'o',n:'Pre-retinal or vitreous haemorrhage',s:'Pre-retinal haemorrhage',sw:'#5c0805',a:[340,440],look:'Boat-shaped haemorrhage with a flat fluid level, or a red haze hiding the view.',think:'Bleeding new vessels (PDR, ischaemic vein occlusion); also retinal tears and trauma.'},
+{id:'exud',g:'Yellow and white lesions',z:'u',n:'Hard exudates',s:'Hard exudates',sw:'#f6d86b',a:[258,230],look:'Crisp, waxy yellow deposits, often in a ring (circinate) around leaking vessels.',think:'Diabetic maculopathy; hypertension.'},
+{id:'macstar',g:'Yellow and white lesions',z:'u',n:'Macular star',s:'Macular star',sw:'#f7dc78',a:[200,356],look:'Exudates radiating from the fovea like a star.',think:'Malignant hypertension, papilloedema, neuroretinitis.'},
+{id:'cws',g:'Yellow and white lesions',z:'o',n:'Cotton wool spots',s:'Cotton wool spots',sw:'#f4efe6',a:[356,226],look:'Fluffy white patches with soft edges that hide the vessels beneath.',think:'Nerve fibre layer infarcts: hypertension, diabetes, vein occlusion, HIV, lupus.'},
+{id:'cherry',g:'Yellow and white lesions',z:'u',n:'Retinal whitening, cherry-red spot',s:'Cherry-red spot',sw:'#c3161c',a:[210,305],look:'Pale, opaque, swollen posterior pole around a red fovea.',think:'Central retinal artery occlusion (in infants: lysosomal storage disorders).'},
+{id:'prp',g:'Yellow and white lesions',z:'u',n:'Laser scars (PRP)',s:'Laser scars',sw:'#e2c29a',a:[90,440],look:'Rows of round, pale scars with pigmented edges across the periphery.',think:'Treated proliferative retinopathy or ischaemic vein occlusion.'},
+{id:'drusen',g:'Macula, pigment and masses',z:'u',n:'Drusen',s:'Drusen',sw:'#efcf74',a:[172,282],look:'Yellow spots under the retina at the macula: soft (large, fuzzy) or hard (small, crisp).',think:'Age-related macular degeneration.'},
+{id:'geo',g:'Macula, pigment and masses',z:'u',n:'Geographic atrophy',s:'Geographic atrophy',sw:'#e4ad85',a:[214,266],look:'Sharp-edged pale patch where the pigment layer is lost; choroidal vessels show through.',think:'Late dry age-related macular degeneration.'},
+{id:'cnv',g:'Macula, pigment and masses',z:'u',n:'Choroidal neovascular membrane',s:'CNV membrane',sw:'#6f7853',a:[214,328],look:'Grey-green lesion at the macula, ringed by haemorrhage, fluid and exudate.',think:'Wet (neovascular) age-related macular degeneration.'},
+{id:'spicule',g:'Macula, pigment and masses',z:'u',n:'Bone-spicule pigment',s:'Bone spicules',sw:'#2a1a14',a:[530,400],look:'Black, branching clumps of pigment in the mid-periphery.',think:'Retinitis pigmentosa.'},
+{id:'rd',g:'Macula, pigment and masses',z:'o',n:'Retinal detachment',s:'Retinal detachment',sw:'#d6cfc8',a:[96,190],look:'Grey, folded, elevated retina; vessels look dark and lifted; a horseshoe tear may show.',think:'Rhegmatogenous retinal detachment.'},
+{id:'naevus',g:'Macula, pigment and masses',z:'u',n:'Flat pigmented lesion',s:'Naevus',sw:'#4c5257',a:[178,476],look:'Flat, slate-grey lesion with feathered edges and drusen on its surface.',think:'Choroidal naevus: check the TFSOM-DIM risk factors.'},
+{id:'mel',g:'Macula, pigment and masses',z:'u',n:'Raised pigmented mass',s:'Pigmented mass',sw:'#3a2f28',a:[470,362],look:'Dome-shaped pigmented mass with orange pigment and surrounding fluid.',think:'Choroidal melanoma.'}
+];
+const FI=Object.fromEntries(F.map(f=>[f.id,f]));
+
+const U={sd:['Same day','var(--sd)'],ur:['Urgent referral','var(--ur)'],rt:['Routine referral','var(--rt)'],gp:['Manage in primary care','var(--gp)'],sc:['Keep screening','var(--gp)'],no:['Normal','var(--no)']};
+
+const DIS=[
+{id:'normal',g:'Normal',c:'Normal fundus',n:'Normal fundus',u:'no',f:[],
+look:['Disc: orange-pink, flat, crisp margin; cup-to-disc ratio about 0.3 (under 0.5 in most people)','Vessels: arterioles narrower and lighter than veins (A:V about 2:3), with a thin light reflex','Macula: darker area 2.5 disc diameters temporal to the disc, with a bright foveal reflex','Background: even orange-red, with no haemorrhages, exudates or pigment'],
+tell:'Normal variants can mislead: myelinated nerve fibres (bright white, feathery, at the disc), tilted discs in myopia, a large but healthy cup in a large disc, and visible choroidal vessels in a lightly pigmented ("tigroid") fundus.',
+act:['Record the red reflex, disc, vessels, background and macula for each eye','Compare the two eyes, especially the cups']},
+{id:'dr1',g:'Diabetic retinopathy',c:'Background (R1)',n:'Background diabetic retinopathy (R1)',u:'sc',f:['ma','dotblot'],
+look:['Microaneurysms: tiny red dots, usually the first sign','Scattered dot and blot haemorrhages','Occasional hard exudates away from the macula'],
+tell:'Graded R1 in NHS diabetic eye screening. It becomes pre-proliferative (R2) with venous beading, venous loops, IRMA or multiple blot haemorrhages. An exudate or haemorrhage near the fovea suggests maculopathy (M1).',
+act:['Continue diabetic eye screening','Optimise HbA1c, blood pressure and lipids','Warn that a rapid fall in HbA1c can briefly worsen retinopathy']},
+{id:'dr2',g:'Diabetic retinopathy',c:'Pre-proliferative (R2)',n:'Pre-proliferative diabetic retinopathy (R2)',u:'rt',f:['ma','dotblot','cws','beading'],
+look:['Multiple deep blot haemorrhages','Venous beading, loops or reduplication','IRMA: fine, irregular vessels within the retina (not drawn here)','Cotton wool spots are often present'],
+tell:'These signs mean the retina is ischaemic, so new vessels may follow. Venous beading is the strongest predictor of progression. Cotton wool spots on their own no longer grade R2 in NHS screening.',
+act:['Refer to ophthalmology through the screening pathway','Tighten control of glucose, blood pressure and lipids','Check renal function: retinopathy and nephropathy travel together']},
+{id:'dr3',g:'Diabetic retinopathy',c:'Proliferative (R3)',n:'Proliferative diabetic retinopathy (R3)',u:'ur',f:['ma','dotblot','cws','beading','nvd','nve','vh'],
+look:['New vessels on the disc (NVD) or elsewhere (NVE)','Pre-retinal (boat-shaped) or vitreous haemorrhage','Fibrous tissue and tractional detachment in late disease'],
+tell:'New vessels are fine, tangled and lie on the retinal surface, while normal vessels taper and branch in order. NVD carries the highest risk of severe visual loss.',
+act:['Urgent ophthalmology referral (NHS screening target: seen within 2 weeks)','Sudden visual loss from vitreous haemorrhage: same-day eye service','Treatment: pan-retinal laser, anti-VEGF injections, vitrectomy']},
+{id:'drm',g:'Diabetic retinopathy',c:'Maculopathy (M1)',n:'Diabetic maculopathy (M1)',u:'rt',f:['ma','dotblot','exud'],
+look:['Hard exudates within 1 disc diameter of the fovea','A circinate ring of exudates around leaking microaneurysms','Microaneurysms or haemorrhages near the fovea with reduced acuity (6/12 or worse)'],
+tell:'Macular oedema itself is hard to see with a direct ophthalmoscope; exudates near the fovea are the marker. OCT shows whether the oedema involves the centre of the fovea.',
+act:['Refer to ophthalmology through the screening pathway for OCT','Centre-involving oedema is treated with anti-VEGF injections','Optimise glucose, blood pressure and lipids']},
+{id:'drt',g:'Diabetic retinopathy',c:'Treated (laser)',n:'Treated proliferative retinopathy',u:'rt',f:['prp','dotblot'],
+look:['Rows of round, pale laser scars with pigmented edges in the periphery','A spared posterior pole (disc and macula)','Regressed, fibrosed new vessels'],
+tell:'Pan-retinal photocoagulation destroys ischaemic peripheral retina to remove the drive for new vessels. Stable treated disease is graded R3S in NHS screening.',
+act:['Keep under ophthalmology or screening follow-up','Laser reduces night vision and the visual field: check DVLA rules']},
+{id:'ht1',g:'Hypertensive retinopathy',c:'Grade 1',n:'Hypertensive retinopathy, grade 1',u:'gp',f:['narrow'],
+look:['Generalised arteriolar narrowing','Widened arteriolar light reflex (copper or silver wiring)'],
+tell:'Keith–Wagener–Barker grade 1. These signs are subtle and common with age, so they are unreliable on their own. The simpler Wong–Mitchell scale calls grades 1 and 2 "mild".',
+act:['Confirm hypertension with home or ambulatory readings and treat it','Assess cardiovascular risk']},
+{id:'ht2',g:'Hypertensive retinopathy',c:'Grade 2',n:'Hypertensive retinopathy, grade 2',u:'gp',f:['narrow','avnip'],
+look:['Arteriolar narrowing','AV nipping: veins taper either side of an arteriole crossing'],
+tell:'Grade 2 adds AV crossing changes, which reflect chronic hypertension. These crossings are where branch vein occlusions start.',
+act:['Treat hypertension and assess cardiovascular risk','Look for other end-organ damage: urine ACR, renal function, ECG']},
+{id:'ht3',g:'Hypertensive retinopathy',c:'Grade 3',n:'Hypertensive retinopathy, grade 3',u:'sd',f:['narrow','avnip','flame','cws','exud'],
+look:['Flame haemorrhages','Cotton wool spots','Hard exudates','Plus the vessel changes of grades 1 and 2'],
+tell:'Haemorrhages and exudates (Wong–Mitchell "moderate") also occur in diabetes and vein occlusion: check glucose and look at the pattern. With blood pressure of 180/120 mmHg or more, this is accelerated hypertension.',
+act:['Blood pressure 180/120 mmHg or more with retinal haemorrhages: same-day specialist assessment (NICE NG136)','Check renal function, urinalysis and an ECG','Screen for secondary causes in younger patients']},
+{id:'ht4',g:'Hypertensive retinopathy',c:'Grade 4',n:'Hypertensive retinopathy, grade 4 (malignant)',u:'sd',f:['narrow','avnip','flame','cws','exud','swell','macstar'],
+look:['Swollen discs in both eyes','Macular star of exudates','Flame haemorrhages and cotton wool spots'],
+tell:'Malignant (accelerated) hypertension. Measure blood pressure in everyone with swollen discs: it separates this from papilloedema caused by raised intracranial pressure.',
+act:['Same-day medical admission','Lower blood pressure gradually and under control: a fall that is too fast can cause stroke or optic nerve infarction','Check renal function, urinalysis and a blood film for haemolysis']},
+{id:'crvo',g:'Vascular occlusion',c:'CRVO',n:'Central retinal vein occlusion',u:'ur',f:['hem4q','venous','cws','swell'],
+look:['Haemorrhages in all four quadrants (the "stormy sunset")','Dilated, tortuous veins','Cotton wool spots','Disc swelling'],
+tell:'Sudden, painless loss of vision in one eye. Ischaemic CRVO (many cotton wool spots, an RAPD, acuity often 6/60 or worse) carries a high risk of iris new vessels and neovascular glaucoma within about 3 months: the "90-day glaucoma".',
+act:['Urgent ophthalmology referral, following your local pathway','Check blood pressure, HbA1c, lipids, FBC and ESR; consider thrombophilia or hyperviscosity tests in younger patients','Ophthalmology checks intraocular pressure: glaucoma is a risk factor']},
+{id:'brvo',g:'Vascular occlusion',c:'BRVO',n:'Branch retinal vein occlusion',u:'ur',f:['hemSector','avnip','cws'],
+look:['Haemorrhages confined to one sector, beyond an AV crossing','Cotton wool spots in the same sector','AV nipping at the site of occlusion'],
+tell:'Usually superotemporal, where a thickened arteriole compresses the vein at a crossing. Vision suffers only if the sector includes the macula.',
+act:['Ophthalmology referral: urgent if vision is reduced or the macula is involved','Treat hypertension, the commonest risk factor; check glucose and lipids','Macular oedema (anti-VEGF) or new vessels (laser) may need treatment later']},
+{id:'crao',g:'Vascular occlusion',c:'CRAO',n:'Central retinal artery occlusion',u:'sd',f:['cherry','narrow','embolus'],
+look:['Pale, opaque, swollen posterior pole','Cherry-red spot at the fovea','Narrow arterioles, sometimes with a segmented blood column ("box-carring")','An embolus at a fork in some patients'],
+tell:'Sudden, profound, painless loss of vision. The fovea stays red because its retina is thin and the choroid shows through. In anyone over 50, consider giant cell arteritis: headache, jaw claudication, raised ESR and CRP.',
+act:['Emergency: same-day referral, treated as a stroke equivalent (follow your local pathway)','Check ESR and CRP; if GCA is suspected, start high-dose steroids without waiting for results','Stroke work-up: carotid imaging, ECG for atrial fibrillation, vascular risk factors']},
+{id:'papill',g:'Optic disc',c:'Papilloedema',n:'Papilloedema',u:'sd',f:['swell','venous','flame','cws'],
+look:['Swollen, hyperaemic discs with blurred margins, in both eyes','Vessels hidden as they cross the disc margin; no visible cup','Engorged veins; loss of spontaneous venous pulsation','Haemorrhages and cotton wool spots around the disc'],
+tell:'Papilloedema is disc swelling from raised intracranial pressure. Vision is usually normal early on, unlike optic neuritis, where acuity and colour vision fall. Spontaneous venous pulsation is absent in some normal people, so its absence proves nothing alone. Optic disc drusen can mimic swelling.',
+act:['Same-day assessment: measure blood pressure first to exclude malignant hypertension','Urgent neuroimaging (CT or MRI with venography) for a mass or venous sinus thrombosis','If imaging is normal: lumbar puncture with opening pressure (idiopathic intracranial hypertension)']},
+{id:'glauc',g:'Optic disc',c:'Glaucoma',n:'Glaucomatous optic neuropathy',u:'rt',f:['cup','dischaem'],
+look:['Cup-to-disc ratio 0.7 or more, or a difference over 0.2 between the eyes','A thin or notched rim, often inferiorly or superiorly','Splinter haemorrhage at the disc margin','Vessels kinking ("bayoneting") over the cup edge'],
+tell:'A healthy rim follows the ISNT rule: thickest Inferiorly, then Superiorly, Nasally, Temporally; a rim that breaks it suggests glaucoma. A pale cup inside a pink rim fits glaucoma, while a pale rim suggests another optic neuropathy.',
+act:['Refer to optometry or ophthalmology for pressure, visual fields and OCT','A painful red eye with haloes and a mid-dilated pupil is acute angle closure: a same-day emergency','First-degree relatives need regular eye checks']},
+{id:'atrophy',g:'Optic disc',c:'Optic atrophy',n:'Optic atrophy',u:'rt',f:['pallor'],
+look:['Pale, chalky-white disc with sharp margins','Fewer small vessels crossing the disc','Whole disc, or temporal pallor only'],
+tell:'Pallor is the end result of optic nerve damage: old optic neuritis (MS), compression (pituitary tumour, meningioma), ischaemic optic neuropathy, glaucoma, trauma, toxins and nutrition (alcohol, B12), and inherited optic neuropathies. Check acuity, colour vision, pupils (RAPD) and fields.',
+act:['Refer to ophthalmology or neuro-ophthalmology; urgency depends on the history','New or unexplained atrophy needs neuroimaging to exclude compression','Check B12 and folate where relevant']},
+{id:'dryamd',g:'Macula',c:'Dry AMD',n:'Dry age-related macular degeneration',u:'rt',f:['drusen','geo'],
+look:['Drusen at the macula: soft (large, fuzzy) or hard (small, crisp)','Pigment clumping','Geographic atrophy: sharp-edged pale patches showing choroidal vessels'],
+tell:'Central vision fades slowly over years. Sudden distortion or blur means conversion to wet AMD, which is treatable if caught early.',
+act:['Routine referral; no treatment reverses atrophy','AREDS2-type supplements may slow intermediate AMD; stop smoking','Teach self-monitoring with an Amsler grid; offer low-vision support']},
+{id:'wetamd',g:'Macula',c:'Wet AMD',n:'Wet (neovascular) age-related macular degeneration',u:'ur',f:['drusen','cnv'],
+look:['Grey-green lesion under the macula (choroidal neovascular membrane)','Surrounding subretinal haemorrhage','Exudates and fluid at the macula','Drusen are often present'],
+tell:'Sudden distortion (straight lines look wavy) or a central blur over days to weeks. Anti-VEGF injections work, but delay costs vision.',
+act:['Fast-track referral to a macular service; the aim is treatment within 2 weeks of referral','Check the other eye and teach the Amsler grid']},
+{id:'rd',g:'Other',c:'Retinal detachment',n:'Retinal detachment',u:'sd',f:['rd'],
+look:['Grey, opaque, folded retina that is elevated; vessels look darker and lifted','A horseshoe tear in the periphery','Detachments usually start in the periphery'],
+tell:'New flashes, a shower of floaters, then a shadow or curtain spreading across the vision. A direct ophthalmoscope sees little of the periphery, so a normal view does not exclude a detachment. Macula-on detachments are the most urgent, because surgery can save central vision.',
+act:['Same-day referral to the eye service','New flashes and floaters without a curtain still need examination within 24 hours']},
+{id:'rp',g:'Other',c:'Retinitis pigmentosa',n:'Retinitis pigmentosa',u:'rt',f:['spicule','narrow','pallor'],
+look:['Black bone-spicule pigment in the mid-periphery','Attenuated, narrow arterioles','Waxy pallor of the disc'],
+tell:'An inherited rod-cone dystrophy: night blindness first, then a shrinking field (tunnel vision), with central vision kept until late. It can be part of a syndrome such as Usher or Bardet–Biedl.',
+act:['Refer to ophthalmology and clinical genetics','Check DVLA rules; offer low-vision support']},
+{id:'naevus',g:'Other',c:'Choroidal naevus',n:'Choroidal naevus',u:'gp',f:['naevus'],
+look:['Flat, slate-grey lesion with feathered edges','Drusen on its surface, a sign it is long-standing','Usually under 5 mm (about 3 disc diameters) across'],
+tell:'Common and benign. Melanoma risk factors follow TFSOM-DIM: Thickness over 2 mm, subretinal Fluid, Symptoms, Orange pigment, Melanoma hollow on ultrasound, DIaMeter over 5 mm.',
+act:['No risk factors: photograph and monitor (usually by an optometrist)','Any risk factor or growth: refer to ophthalmology']},
+{id:'mel',g:'Other',c:'Choroidal melanoma',n:'Choroidal melanoma',u:'ur',f:['mel'],
+look:['Raised, dome-shaped mass, usually pigmented','Orange pigment (lipofuscin) on the surface','Subretinal fluid around it; retinal vessels draped over it'],
+tell:'The commonest primary cancer inside the eye in adults. It is often found on a routine examination, or causes blur, flashes or a field defect. TFSOM-DIM helps separate it from a naevus.',
+act:['Urgent suspected-cancer referral to ophthalmology and ocular oncology','The liver is the main site of spread; oncology arranges surveillance']}
+];
+const DI=Object.fromEntries(DIS.map(d=>[d.id,d]));
+
+/* ---------- fundus drawing ---------- */
+const VS0=[
+['stv','v',4.8,'M392 288 C380 250 352 222 310 206 C270 191 225 186 180 192 C135 198 95 214 52 240'],
+['sta','a',3.3,'M397 287 C388 252 362 230 320 220 C282 210 240 208 196 214 C150 220 108 238 66 268'],
+['snv','v',3.8,'M398 286 C410 250 425 210 440 170 C452 135 462 100 470 50'],
+['sna','a',2.8,'M401 287 C418 255 440 222 468 190 C492 162 515 140 545 118'],
+['v1','v',2.8,'M300 203 C285 170 265 140 236 100 C215 72 195 55 170 38'],
+['a1','a',2,'M330 222 C318 185 300 150 278 115 C262 90 250 72 236 50'],
+['v2','v',2.4,'M180 192 C160 165 140 140 112 118'],
+['a2','a',1.7,'M196 214 C178 188 160 168 130 148'],
+['v3','v',1.5,'M250 192 C240 220 236 245 238 272'],
+['a3','a',1.2,'M290 214 C275 238 262 258 252 280'],
+['a4','a',1.1,'M210 214 C205 240 205 262 210 282'],
+['v4','v',2,'M412 293 C462 285 510 276 575 272'],
+['a5','a',1.6,'M410 291 C460 278 505 262 560 250'],
+['v5','v',1.8,'M440 170 C470 160 500 158 540 150'],
+['a6','a',1.3,'M468 190 C490 200 520 210 560 215'],
+['v6','v',2,'M120 207 C95 185 70 170 40 160']
+];
+const mir=d=>d.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g,(m,x,y)=>x+' '+r1(590-y));
+const VS=[...VS0,...VS0.map(([id,t,w,d])=>['i'+id,t,w,mir(d)])];
+const VI=Object.fromEntries(VS.map(v=>[v[0],v]));
+const vpath=([id,t,w,d])=>{const c=t==='v'?'vein':'art';let s=`<path id="p-${id}" class="${c}" d="${d}" pathLength="100" style="--w:${r1(w*.66)}"/>`;if(w>=2.2)s+=`<path class="${c}" d="${d}" pathLength="100" stroke-dasharray="55 200" style="--w:${r1(w*.85)}"/><path class="${c}" d="${d}" pathLength="100" stroke-dasharray="22 200" style="--w:${w}"/>`;if(t==='a')s+=`<path class="rf" d="${d}" style="--w:${r1(w*.72)}"/>`;return s};
+
+const blurs=[['05',.5],['1',1],['2',2],['3',3],['6',6],['14',14],['18',18]].map(([k,v])=>`<filter id="b${k}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${v}"/></filter>`).join('');
+const svg=document.getElementById('fun');
+svg.innerHTML=`<defs id="defs">
+<radialGradient id="gBg" cx="44%" cy="51%" r="55%"><stop offset="0" stop-color="#e57d3f"/><stop offset=".48" stop-color="#cd5a2b"/><stop offset=".82" stop-color="#992f17"/><stop offset="1" stop-color="#55150a"/></radialGradient>
+<radialGradient id="gMac"><stop offset="0" stop-color="#5a1408" stop-opacity=".62"/><stop offset=".45" stop-color="#7a2410" stop-opacity=".34"/><stop offset="1" stop-color="#7a2410" stop-opacity="0"/></radialGradient>
+<radialGradient id="gDisc" cx="58%" cy="45%" r="62%"><stop offset="0" stop-color="#fde6bf"/><stop offset=".55" stop-color="#f3bd88"/><stop offset="1" stop-color="#df8c5c"/></radialGradient>
+<radialGradient id="gCup"><stop offset="0" stop-color="#fff8ea"/><stop offset=".65" stop-color="#fbe3bf"/><stop offset="1" stop-color="#f6cf9e" stop-opacity="0"/></radialGradient>
+<radialGradient id="gCup2" cx="45%" cy="50%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".78" stop-color="#f9dfb6"/><stop offset="1" stop-color="#eebc86"/></radialGradient>
+<radialGradient id="gVig" r="50%"><stop offset=".74" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".72"/></radialGradient>
+<radialGradient id="gMel" cx="36%" cy="32%"><stop offset="0" stop-color="#93806a"/><stop offset=".55" stop-color="#564639"/><stop offset="1" stop-color="#342922"/></radialGradient>
+<linearGradient id="gVh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0493a"/><stop offset=".27" stop-color="#b0493a"/><stop offset=".3" stop-color="#5c0805"/><stop offset="1" stop-color="#430503"/></linearGradient>
+<linearGradient id="gRd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0d9d2" stop-opacity=".78"/><stop offset="1" stop-color="#c9bfb6" stop-opacity=".45"/></linearGradient>
+${blurs}
+<filter id="tex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .32  0 0 0 0 .06  0 0 0 0 .03  1.9 0 0 0 -.78"/></filter>
+<filter id="tort" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="turbulence" baseFrequency=".03" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
+<clipPath id="fc"><circle cx="300" cy="300" r="${RF}"/></clipPath>
+</defs>
+<circle cx="300" cy="300" r="${RF+5}" fill="#050303"/>
+<g clip-path="url(#fc)">
+<circle cx="300" cy="300" r="${RF}" fill="url(#gBg)"/>
+<rect width="600" height="600" filter="url(#tex)" opacity=".55"/>
+<path d="${VI.stv[3]}" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="24" filter="url(#b6)"/>
+<path d="${VI.istv[3]}" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="24" filter="url(#b6)"/>
+<circle cx="${M[0]}" cy="${M[1]}" r="80" fill="url(#gMac)"/>
+<ellipse cx="${M[0]}" cy="${M[1]}" rx="40" ry="36" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1.5"/>
+<circle cx="${M[0]}" cy="${M[1]}" r="2.4" fill="#fff" opacity=".75"/>
+<ellipse cx="395" cy="295" rx="32" ry="36" fill="#d98a5a" opacity=".5"/>
+<ellipse cx="395" cy="295" rx="27" ry="31" fill="url(#gDisc)"/>
+<ellipse id="ncup" cx="391" cy="293" rx="10" ry="12" fill="url(#gCup)"/>
+<g id="under"></g>
+<g id="veins">${VS.filter(v=>v[1]==='v').map(vpath).join('')}</g>
+<g id="arts">${VS.filter(v=>v[1]==='a').map(vpath).join('')}</g>
+<g id="over"></g>
+<circle cx="300" cy="300" r="${RF}" fill="url(#gVig)"/>
+</g>`;
+
+const PE=id=>document.getElementById('p-'+id);
+const at=(id,fr)=>{const e=PE(id),L=e.getTotalLength(),a=e.getPointAtLength(L*fr),b=e.getPointAtLength(Math.min(L,L*fr+1));return{p:[a.x,a.y],ang:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}};
+const near=(id,q)=>{const e=PE(id),L=e.getTotalLength();let best=0,bd=1e9;for(let i=0;i<=200;i++){const pt=e.getPointAtLength(L*i/200),d=Math.hypot(pt.x-q[0],pt.y-q[1]);if(d<bd){bd=d;best=i/200}}return at(id,best)};
+
+/* AV crossings: always drawn; nipping masks the vein either side */
+const XS=[['stv','sta',.62],['istv','ista',.42],['snv','sna',.55]].map(([v,a,fr])=>{const c=at(v,fr),q=near(a,c.p);let n=[c.p[0]-q.p[0],c.p[1]-q.p[1]],l=Math.hypot(n[0],n[1]);if(l<3){const r=(c.ang+90)*Math.PI/180;n=[Math.cos(r),Math.sin(r)];l=1}n=[n[0]/l,n[1]/l];return{p:c.p,ang:c.ang,q:q.p,n,w:VI[v][2]}});
+document.getElementById('arts').insertAdjacentHTML('beforeend',XS.map(x=>{const e=[x.p[0]+x.n[0]*24,x.p[1]+x.n[1]*24];const d=`M${r1(x.q[0])} ${r1(x.q[1])} L${r1(e[0])} ${r1(e[1])}`;return `<path class="art" d="${d}" style="--w:1.6"/><path class="rf" d="${d}" style="--w:1.2"/>`}).join(''));
+document.getElementById('defs').insertAdjacentHTML('beforeend',`<mask id="nip" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><rect width="600" height="600" fill="#fff"/>${XS.map(x=>[-1,1].map(s=>{const t=[Math.cos(x.ang*Math.PI/180),Math.sin(x.ang*Math.PI/180)],c=[x.p[0]+t[0]*s*8.5,x.p[1]+t[1]*s*8.5];return `<rect x="-4.5" y="${-x.w*1.8}" width="9" height="${x.w*3.6}" fill="#000" filter="url(#b1)" ${tr(c,x.ang)}/>`}).join('')).join('')}</mask>`);
+
+/* shapes */
+const flame=(p,ang,len,w,col)=>`<path d="M0 0 C${r1(len*.3)} ${r1(-w)} ${r1(len*.75)} ${r1(-w*.5)} ${r1(len)} 0 C${r1(len*.75)} ${r1(w*.5)} ${r1(len*.3)} ${r1(w)} 0 0Z" fill="${col}" ${tr(p,ang)}/>`;
+const blot=(p,rx,ry,ang,col)=>`<ellipse rx="${r1(rx)}" ry="${r1(ry)}" fill="${col}" ${tr(p,ang)}/>`;
+const reds=['#9a130b','#a8180e','#8c0f09','#b3211a'];
+const haem=(pts,r,blotEvery)=>pts.map((p,i)=>{const col=reds[i%4];return i%blotEvery===0?blot(p,2.5+r()*3,2.2+r()*2.4,r()*180,col):flame(p,angTo(D,p)+(r()-.5)*20,12+r()*13,2.4+r()*1.6,col)}).join('');
+const A={};
+const L={};
+
+{ // microaneurysms
+const r=rng(11);let s='';let n=0;while(n<24){const p=pol(M,r()*360,14+r()*115);if(!inF(p,14)||hyp(p,D)<40)continue;s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1.1+r()*.9)}" fill="#c0180f"/>`;n++}L.ma=s}
+{ // dot blot
+const r=rng(23);let s='';let n=0;while(n<16){const p=pol([M[0]+30,M[1]],r()*360,20+r()*150);if(!inF(p,16)||hyp(p,D)<42||hyp(p,M)<14)continue;s+=blot(p,2.4+r()*3,2+r()*2.6,r()*180,reds[n%4]);n++}L.dotblot=`<g filter="url(#b05)">${s}</g>`}
+{ // flames
+const pts=[[438,258],[356,262],[358,334],[436,336],[408,352],[300,238],[246,206],[302,368],[250,398],[476,226]];const r=rng(5);
+L.flame=`<g filter="url(#b05)">${pts.map((p,i)=>flame(p,angTo(D,p),15+r()*8,3.2,reds[i%4])).join('')}</g>`;A.flame=[250,398]}
+{ // four quadrant
+const r=rng(41);const pts=[];while(pts.length<90){const p=pol(D,r()*360,36+250*r()**1.35);if(inF(p,14))pts.push(p)}
+L.hem4q=`<g filter="url(#b05)">${haem(pts,r,4)}</g>`}
+{ // sector
+const r=rng(59);const pts=[];while(pts.length<38){const p=pol(D,196+r()*50,120+r()*230);if(inF(p,14)&&p[1]<262)pts.push(p)}
+L.hemSector=`<g filter="url(#b05)">${haem(pts,r,3)}</g>`}
+{ // pre-retinal / vitreous
+L.vh=`<g filter="url(#b18)"><ellipse cx="300" cy="510" rx="190" ry="95" fill="#5a0a06" opacity=".6"/></g><path d="M300 398 L376 398 Q379 434 338 437 Q297 434 300 398Z" fill="url(#gVh)"/><path d="M300 398 L376 398" stroke="#d27a5c" stroke-width="1" opacity=".7"/>`}
+{ // exudates
+const r=rng(77);const E=[260,262];let s='';
+for(let i=0;i<30;i++){const p=pol(E,i*12+(r()-.5)*8,24+(r()-.5)*8);s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1.2+r()*2.1)}"/>`}
+for(let i=0;i<12;i++){const p=pol([302,340],r()*360,r()*11);s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1+r()*1.8)}"/>`}
+for(let i=0;i<8;i++){const p=pol(M,r()*360,40+r()*60);s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1+r()*1.5)}"/>`}
+L.exud=`<g fill="#f6d86b" stroke="#c9a33a" stroke-width=".5">${s}</g>`}
+{ // macular star
+const r=rng(83);let s='';for(let k=0;k<17;k++){const a=-115+k*(230/16);for(let d=13;d<52;d+=4.5){if(r()<.25)continue;const p=pol(M,a+(r()-.5)*6,d+(r()-.5)*2);s+=`<ellipse rx="${r1(1.4+r()*1.2)}" ry="1" ${tr(p,a)}/>`}}
+for(let k=0;k<6;k++){const a=150+k*12;for(let d=14;d<34;d+=5){const p=pol(M,a,d);s+=`<ellipse rx="1.4" ry=".9" ${tr(p,a)}/>`}}
+L.macstar=`<g fill="#f7dc78">${s}</g>`}
+{ // cotton wool spots
+const c=[[350,236,10,6,-30],[258,214,9,6,10],[424,244,8,5,60],[304,372,11,6,-20],[444,356,8,5,40],[214,382,8,5,0]];
+L.cws=`<g filter="url(#b2)" fill="#f6f1e8">${c.map(([x,y,rx,ry,a])=>`<ellipse rx="${rx}" ry="${ry}" opacity=".92" ${tr([x,y],a)}/><ellipse rx="${rx*.6}" ry="${ry*.55}" ${tr([x+2,y-1],a+20)}/>`).join('')}</g>`}
+{ // cherry red spot
+L.cherry=`<g filter="url(#b14)"><ellipse cx="238" cy="300" rx="170" ry="138" fill="#f1e6d8" opacity=".6"/></g><g filter="url(#b2)"><circle cx="${M[0]}" cy="${M[1]}" r="12" fill="#c3161c"/></g>`}
+{ // PRP scars
+const r=rng(91);let s='';for(let y=18,row=0;y<590;y+=23,row++)for(let x=12+(row%2)*11.5;x<590;x+=23){const p=[x+(r()-.5)*4,y+(r()-.5)*4];if(!inF(p,14)||((p[0]-300)/190)**2+((p[1]-298)/122)**2<1||hyp(p,D)<62)continue;s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(3.8+r()*1.4)}"/>`}
+L.prp=`<g fill="#e2c29a" stroke="#3b2418" stroke-width="1.4" opacity=".95">${s}</g>`}
+{ // drusen
+const r=rng(101);let s='';let n=0;while(n<42){const p=pol(M,r()*360,6+r()*54);s+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1.2+r()**2*3.6)}"/>`;n++}
+L.drusen=`<g fill="#efcf74" opacity=".9" filter="url(#b05)">${s}</g>`}
+{ // geographic atrophy
+const pts=[];for(let i=0;i<28;i++){const t=i/28*Math.PI*2,rr=30+7*Math.sin(3*t+1)+4*Math.sin(5*t+2);pts.push([M[0]+rr*Math.cos(t),M[1]+rr*Math.sin(t)*.9])}
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let d=`M${mid(pts[27],pts[0]).map(r1).join(' ')}`;pts.forEach((p,i)=>{const m=mid(p,pts[(i+1)%28]);d+=` Q${r1(p[0])} ${r1(p[1])} ${r1(m[0])} ${r1(m[1])}`});d+='Z';
+document.getElementById('defs').insertAdjacentHTML('beforeend',`<clipPath id="geoc"><path d="${d}"/></clipPath>`);
+L.geo=`<path d="${d}" fill="#e6b089"/><g clip-path="url(#geoc)" fill="none" stroke-linecap="round"><path d="M180 290 C200 305 225 275 262 298" stroke="#c45a2c" stroke-width="3.4"/><path d="M185 318 C210 330 232 306 265 326" stroke="#b44c22" stroke-width="3"/><path d="M196 272 C212 286 238 262 258 276" stroke="#c45a2c" stroke-width="2.6"/><path d="M200 340 C214 322 226 300 222 270" stroke="#a9441e" stroke-width="2.4"/><path d="M244 336 C236 315 246 292 236 268" stroke="#c0552a" stroke-width="2.2"/></g><path d="${d}" fill="none" stroke="#5a2410" stroke-width="1.3" opacity=".75"/>`}
+{ // CNV
+const r=rng(113);let ex='';for(let i=0;i<12;i++){const p=pol(M,r()*360,32+r()*10);ex+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1+r()*1.6)}"/>`}
+L.cnv=`<g filter="url(#b3)"><circle cx="${M[0]}" cy="${M[1]}" r="30" fill="#6a0c07" opacity=".9"/></g><g filter="url(#b2)"><ellipse cx="${M[0]+2}" cy="${M[1]-1}" rx="17" ry="14" fill="#6f7853"/></g><g fill="#f4d46a">${ex}</g>`}
+{ // bone spicules
+const r=rng(127);let s='';let n=0;while(n<60){const p=pol(C,r()*360,165+r()*100);if(!inF(p,16)||hyp(p,D)<60)continue;let d='';const k=3+Math.floor(r()*3);for(let j=0;j<k;j++){const a=r()*360,l=3+r()*6,e=pol(p,a,l),b=pol(e,a+(r()-.5)*90,2+r()*3);d+=`M${r1(p[0])} ${r1(p[1])} L${r1(e[0])} ${r1(e[1])} L${r1(b[0])} ${r1(b[1])} `}s+=`<path d="${d}"/>`;n++}
+L.spicule=`<g fill="none" stroke="#1d120e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${s}</g>`}
+{ // retinal detachment
+const p=a=>pol(C,a,RF+4).map(r1).join(' ');
+L.rd=`<path d="M${p(185)} A${RF+4} ${RF+4} 0 0 1 ${p(290)} C380 110 300 150 240 180 C180 212 110 250 ${p(185)}Z" fill="url(#gRd)"/>
+<g fill="none" stroke="#fffaf5" stroke-opacity=".4" stroke-width="1.6" filter="url(#b1)"><path d="M36 222 C70 205 95 220 125 200 S175 184 202 168"/><path d="M66 166 C95 152 120 166 145 148 S190 132 216 118"/><path d="M106 112 C135 100 160 114 185 96 S230 86 256 70"/><path d="M172 70 C200 60 225 76 250 60 S292 48 322 44"/><path d="M28 252 C60 240 90 250 124 232"/></g>
+<path d="M399 22 C380 110 300 150 240 180 C180 212 110 250 10 276" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/>
+<path d="M136 86 C138 112 164 114 170 88 C161 103 146 103 136 86Z" fill="#a8180f" stroke="#f1e7dc" stroke-width="1"/>`}
+{ // naevus
+const N=[178,446],r=rng(131);let dr='';for(let i=0;i<7;i++){const p=pol(N,r()*360,r()*17);dr+=`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r1(1.2+r()*1.3)}"/>`}
+L.naevus=`<g filter="url(#b3)"><circle cx="${N[0]}" cy="${N[1]}" r="26" fill="#4c5257" opacity=".88"/></g><g fill="#e6cf8a" opacity=".9">${dr}</g>`}
+{ // melanoma
+const Q=[470,415],r=rng(137);let op='';for(let i=0;i<14;i++){const p=pol(Q,r()*360,r()*36);op+=`<ellipse rx="${r1(2+r()*3)}" ry="${r1(1.5+r()*2)}" ${tr(p,r()*180)}/>`}
+L.mel=`<g filter="url(#b6)"><ellipse cx="${Q[0]}" cy="${Q[1]}" rx="74" ry="64" fill="#e0b394" opacity=".4"/></g><ellipse cx="${Q[0]}" cy="${Q[1]}" rx="50" ry="44" fill="url(#gMel)"/><g fill="#e3892e" opacity=".85" filter="url(#b05)">${op}</g><ellipse cx="${Q[0]-16}" cy="${Q[1]-16}" rx="16" ry="10" fill="#fff" opacity=".1"/>`}
+{ // disc swelling
+const r=rng(149);let st='';for(let i=0;i<44;i++){const a=i*360/44+(r()-.5)*5,a1=pol(D,a,26),a2=pol(D,a,46+r()*10);st+=`M${r1(a1[0])} ${r1(a1[1])} L${r1(a2[0])} ${r1(a2[1])} `}
+L.swell=`<g filter="url(#b6)"><ellipse cx="395" cy="295" rx="54" ry="58" fill="#e3895a" opacity=".8"/></g><g filter="url(#b3)"><ellipse cx="395" cy="295" rx="35" ry="39" fill="#f2a877"/></g><path d="${st}" stroke="#f8cda6" stroke-opacity=".5" stroke-width="1.1" filter="url(#b1)"/>`}
+{ // enlarged cup, with inferior notch and bayoneting vessels
+L.cup=`<ellipse cx="393" cy="294" rx="21" ry="25" fill="url(#gCup2)"/><ellipse cx="391" cy="316" rx="6" ry="5" fill="#f9dfb6"/><g class="vein" style="--w:3.4"><path d="M388 270 l-3 -2 l2 -6"/><path d="M388 320 l-3 2 l2 6"/></g><g class="art" style="--w:2.4"><path d="M398 270 l3 -2 l-1 -6"/><path d="M398 320 l3 2 l-1 6"/></g>`}
+{ // pallor
+L.pallor=`<ellipse cx="395" cy="295" rx="27" ry="31" fill="#f6eee4" opacity=".88"/>`}
+{ // disc haemorrhage
+L.dischaem=`<g filter="url(#b05)">${flame([374,320],angTo(D,[374,320]),15,2.6,'#b3170e')}</g>`}
+{ // NVD
+const r=rng(157);let s='';for(let i=0;i<24;i++){const a=r()*360,b0=pol(D,a,r()*10),e=pol(D,a+(r()-.5)*60,14+r()*22),c=pol(D,a+(r()-.5)*120,r()*32);s+=`M${r1(b0[0])} ${r1(b0[1])} Q${r1(c[0])} ${r1(c[1])} ${r1(e[0])} ${r1(e[1])} `}
+L.nvd=`<path d="${s}" fill="none" stroke="#e0503a" stroke-width=".9" stroke-linecap="round"/>`}
+{ // NVE
+const r=rng(163);const cl=(o)=>{let s='';for(let i=0;i<18;i++){const b0=pol(o,r()*360,r()*9),e=pol(b0,r()*360,8+r()*12),c=pol(b0,r()*360,r()*16);s+=`M${r1(b0[0])} ${r1(b0[1])} Q${r1(c[0])} ${r1(c[1])} ${r1(e[0])} ${r1(e[1])} `}return s};
+const p1=at('stv',.48),p2=at('istv',.58),o1=[p1.p[0],p1.p[1]-7],o2=[p2.p[0],p2.p[1]+7];
+L.nve=`<path d="${cl(o1)}${cl(o2)}" fill="none" stroke="#d0412f" stroke-width=".85" stroke-linecap="round"/>`;A.nve=[o1[0],o1[1]-12]}
+{ // beading
+const beads=(id,a,b)=>{const e=PE(id),Lt=e.getTotalLength();let s='';for(let l=Lt*a;l<Lt*b;l+=11){const p=e.getPointAtLength(l),q=e.getPointAtLength(l+1);s+=`<ellipse class="bead" rx="4.6" ry="3.6" ${tr([p.x,p.y],Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI)}/>`}return s};
+L.beading=beads('stv',.3,.44)+beads('istv',.3,.46);const b=at('stv',.37);A.beading=[b.p[0],b.p[1]-10]}
+{ // embolus at the fork of a1 from the superotemporal artery
+const e=near('sta',[330,222]);L.embolus=`<g filter="url(#b2)"><rect x="-6" y="-3.5" width="12" height="7" rx="3.5" fill="#fff6c2" opacity=".8" ${tr(e.p,e.ang)}/></g><rect x="-4" y="-2" width="8" height="4" rx="2" fill="#fffbe0" ${tr(e.p,e.ang)}/>`;A.embolus=[e.p[0]+8,e.p[1]+10]}
+A.avnip=[XS[0].p[0],XS[0].p[1]-10];
+A.narrow=(p=>[p.p[0],p.p[1]+8])(at('sta',.82));
+A.venous=(p=>[p.p[0]+6,p.p[1]])(at('snv',.75));
+for(const f of F)if(!A[f.id])A[f.id]=f.a;
+
+const under=document.getElementById('under'),over=document.getElementById('over');
+for(const f of F){if(!L[f.id])continue;(f.z==='u'?under:over).insertAdjacentHTML('beforeend',`<g id="L-${f.id}" style="display:none">${L[f.id]}</g>`)}
+
+/* ---------- UI ---------- */
+const act=new Set();let cur='dr3',labels=true;
+const same=(a,b)=>a.length===b.size&&a.every(x=>b.has(x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const groups=[...new Set(DIS.map(d=>d.g))];
+document.getElementById('dis').innerHTML=groups.map(g=>`<div class="grp"><span>${g}</span><div class="chips">${DIS.filter(d=>d.g===g).map(d=>`<button type="button" class="chip" id="d-${d.id}" data-d="${d.id}" aria-pressed="false"><i style="background:${U[d.u][1]}"></i>${d.c}</button>`).join('')}</div></div>`).join('');
+const fgroups=[...new Set(F.map(f=>f.g))];
+document.getElementById('finds').innerHTML=fgroups.map(g=>`<h3>${g}</h3><div class="fl">${F.filter(f=>f.g===g).map(f=>`<label class="fx" for="f-${f.id}"><input type="checkbox" id="f-${f.id}" data-f="${f.id}" role="switch"><span class="nm"><i style="background:${f.sw}"></i>${f.n}</span><span class="lk">${f.look}</span><span class="tk"><b>Think of:</b> ${f.think}</span></label>`).join('')}</div>`).join('');
+
+function note(){
+const el=document.getElementById('note');
+if(!cur){el.innerHTML=`<div class="hd"><h3>Your own combination</h3></div><p>These signs don't match one disorder exactly. Check the best matches below, and look at which signs each pattern expects.</p>`;return}
+const d=DI[cur],edited=!same(d.f,act),[ul,uc]=U[d.u];
+el.innerHTML=`<div class="hd"><h3>${d.n}</h3><span class="badge" style="background:${uc}"><i style="background:#1a0d0a"></i>${ul}</span></div>
+${edited?`<p class="ed">Signs changed from this pattern: compare with the best matches below.</p>`:''}
+${d.f.length?`<p class="lab" style="margin:0">Pattern: ${d.f.map(x=>FI[x].n).join(' · ')}</p>`:''}
+<h4>Look for</h4><ul>${d.look.map(x=>`<li>${x}</li>`).join('')}</ul>
+<h4>Tell apart</h4><p>${d.tell}</p>
+<h4>Do next</h4><ul>${d.act.map(x=>`<li>${x}</li>`).join('')}</ul>`}
+
+function matches(){
+const el=document.getElementById('match');const S=[...act];
+if(!S.length){el.innerHTML=`<div class="empty">No signs switched on: this is a normal fundus. Switch on a sign, or pick a disorder.</div>`;return}
+const res=DIS.filter(d=>d.f.length).map(d=>{const inter=d.f.filter(x=>act.has(x)).length,uni=new Set([...d.f,...S]).size;return{d,s:inter/uni,inter,miss:d.f.filter(x=>!act.has(x))}}).filter(x=>x.inter).sort((a,b)=>b.s-a.s||b.inter-a.inter).slice(0,5);
+el.innerHTML=res.map(({d,s,inter,miss})=>`<button type="button" class="m" data-d="${d.id}"><span>${d.c}${d.g==='Diabetic retinopathy'||d.g==='Hypertensive retinopathy'?` <span class="lab">${d.g.split(' ')[0]}</span>`:''}</span><span class="tr"><span style="width:${Math.round(s*100)}%"></span></span><b>${Math.round(s*100)}%</b><em>${inter} of ${d.f.length} expected signs${miss.length?` · missing: ${miss.map(x=>FI[x].s.toLowerCase()).join(', ')}`:''}${S.length-inter?` · ${S.length-inter} sign${S.length-inter>1?'s':''} not in this pattern`:''}</em></button>`).join('')}
+
+function draw(){
+for(const f of F){const g=document.getElementById('L-'+f.id);if(g)g.style.display=act.has(f.id)?'':'none';document.getElementById('f-'+f.id).checked=act.has(f.id)}
+svg.classList.toggle('narrow',act.has('narrow'));svg.classList.toggle('venous',act.has('venous'));
+const v=document.getElementById('veins');act.has('avnip')?v.setAttribute('mask','url(#nip)'):v.removeAttribute('mask');
+document.getElementById('ncup').style.display=act.has('cup')||act.has('swell')||act.has('nvd')?'none':'';
+document.getElementById('labs').innerHTML=labels?F.filter(f=>act.has(f.id)).map(f=>{const[x,y]=A[f.id];return `<span class="pin ${x<300?'r':'l'}" style="left:${(x/6).toFixed(2)}%;top:${(y/6).toFixed(2)}%"><i></i><b>${esc(f.s)}</b></span>`}).join(''):'';
+for(const d of DIS)document.getElementById('d-'+d.id).setAttribute('aria-pressed',String(cur===d.id));
+note();matches();place()}
+function place(){const placed=[];for(const b of document.querySelectorAll('#labs b')){b.style.transform='';const r=b.getBoundingClientRect();let dy=0;for(let k=0;k<8;k++){const h=placed.find(p=>r.left<p.right&&r.right>p.left&&r.top+dy<p.bottom&&r.bottom+dy>p.top);if(!h)break;dy=h.bottom-r.top+2}if(dy)b.style.transform=`translateY(${dy}px)`;placed.push({left:r.left,right:r.right,top:r.top+dy,bottom:r.bottom+dy})}}
+const ro=new ResizeObserver(place);ro.observe(document.querySelector('.fig'));
+
+function load(id){cur=id;act.clear();DI[id].f.forEach(x=>act.add(x));draw()}
+document.getElementById('dis').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)load(b.dataset.d)});
+document.getElementById('match').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)load(b.dataset.d)});
+document.getElementById('finds').addEventListener('change',e=>{const id=e.target.dataset.f;if(!id)return;e.target.checked?act.add(id):act.delete(id);const ex=DIS.find(d=>same(d.f,act));if(ex)cur=ex.id;else if(cur&&!DI[cur].f.some(x=>act.has(x)))cur=null;draw()});
+document.getElementById('lab').addEventListener('click',e=>{labels=!labels;e.currentTarget.setAttribute('aria-pressed',String(labels));draw()});
+document.getElementById('clr').addEventListener('click',()=>load('normal'));
+load('dr3');
+}
+</script>
+</body></html>
